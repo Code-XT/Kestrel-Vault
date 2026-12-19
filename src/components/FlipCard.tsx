@@ -51,6 +51,13 @@ export function FlipCard({
   const start = useSharedValue(0);
   const [showingBack, setShowingBack] = useState(false);
   const [viewer, setViewer] = useState(false);
+  // Hiding the photos (auto-hide, Hide card) also closes the full-screen view,
+  // so revealing again doesn't reopen it unasked.
+  const [wasHidden, setWasHidden] = useState(hidden);
+  if (wasHidden !== hidden) {
+    setWasHidden(hidden);
+    if (hidden) setViewer(false);
+  }
   const canFlip = !!back || !!backFallback;
 
   const settle = (target: number) => {
@@ -86,6 +93,7 @@ export function FlipCard({
     });
 
   const hold = Gesture.LongPress()
+    .enabled(!hidden)
     .minDuration(400)
     .onStart(() => {
       scheduleOnRN(setViewer, true);
