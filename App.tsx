@@ -1,38 +1,52 @@
-import 'react-native-gesture-handler';
-import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import RootNavigator from '@/navigation/RootNavigator';
-import { useAppStore } from '@/store/useAppStore';
-import { colors } from '@/theme/theme';
+import { ToastHost } from '@/components/ui/Toast';
+import { DialogHost } from '@/components/ui/Dialog';
+import { useAppLifecycle } from '@/hooks/useAppLifecycle';
+import { useSession } from '@/store/sessionStore';
 import { configureGoogleSignIn } from '@/services/googleDrive';
+import { colors } from '@/theme/theme';
 
-// Replace with your Google Cloud OAuth "Web" client ID (required on both platforms)
-// and, on iOS, your iOS client ID. See README.md > Google Drive backup setup.
+// Google Cloud OAuth client IDs for Drive backup (see README › Google Drive backup).
 const GOOGLE_WEB_CLIENT_ID = '79907795990-bvslm7gvfj9q62euiulj72r1c2iqgds2.apps.googleusercontent.com';
 const GOOGLE_IOS_CLIENT_ID = 'REPLACE_WITH_YOUR_IOS_CLIENT_ID.apps.googleusercontent.com';
 
 export default function App() {
-  const bootstrap = useAppStore((s) => s.bootstrap);
-  const isInitializing = useAppStore((s) => s.isInitializing);
+  const status = useSession((s) => s.status);
+  const { obscured } = useAppLifecycle();
 
   useEffect(() => {
-    bootstrap();
-    configureGoogleSignIn(GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID);
+    useSession.getState().bootstrap();
+    try {
+      configureGoogleSignIn(GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID);
+    } catch {
+      // Native module missing (e.g. Expo Go): Drive backup is simply unavailable.
+    }
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <StatusBar style="light" />
-        {isInitializing ? (
-          <View style={styles.loading}>
-            <ActivityIndicator color={colors.accentBlue} size="large" />
+        {status === 'booting' ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.accent} />
           </View>
         ) : (
           <RootNavigator />
+        )}
+        <DialogHost />
+        <ToastHost />
+        {/* Privacy shield: what the app switcher snapshot shows. */}
+        {obscured && (
+          <View style={[StyleSheet.absoluteFill, styles.center, styles.shield]} pointerEvents="none">
+            <MaterialCommunityIcons name="shield-lock-outline" size={48} color={colors.accent} />
+          </View>
         )}
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -40,5 +54,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  root: { flex: 1, backgroundColor: colors.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  shield: { zIndex: 100 },
 });

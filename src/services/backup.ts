@@ -1,71 +1,186 @@
-import crypto from 'react-native-quick-crypto';
-import { Buffer } from 'buffer';
-import * as storage from './storage';
-import { deriveBackupKey, newSaltHex } from './crypto';
-import type { VaultItem } from '@/types';
+import {
+  aesGcmDecrypt,
+  aesGcmEncrypt,
+  Buffer,
+  BACKUP_PBKDF2_ITERATIONS,
+  derivePassphraseKey,
+  IV_BYTES,
+  randomBytes,
+} from './crypto';
+import { isLegacyItem, migrateLegacyItem, type LegacyItem } from '@/domain/migrate';
+import type { VaultItem } from '@/domain/types';
 
 /**
- * Encrypted export/import payload shape uploaded to Google Drive.
+ * Portable, passphrase-encrypted backup.
  *
- * This is intentionally a SEPARATE encryption layer from the on-device vault
- * key (crypto.ts): the backup key is derived from a user-chosen passphrase
- * via PBKDF2, so the payload can be decrypted on a different device (or after
- * reinstalling the app) without ever needing the original device's secure
- * enclave. Google never sees the passphrase or the derived key — only this
- * ciphertext — so the backup destination has zero knowledge of the contents.
+ * Independent of the device key, so it can be restored on a new phone. The
+ * destination (Google Drive, a file you share anywhere) only ever sees this
+ * envelope. v2 adds: images travel with the backup, stronger KDF (600k PBKDF2
+ * iterations, recorded in the envelope so it can be raised later), the
+ * envelope header is bound as AAD, and restore merges instead of overwriting.
  */
-export interface BackupPayload {
+
+export const BACKUP_FORMAT = 'kestrel-vault-backup' as const;
+
+export interface BackupEnvelopeV2 {
+  format: typeof BACKUP_FORMAT;
+  version: 2;
+  createdAt: number;
+  itemCount: number;
+  kdf: { name: 'pbkdf2-sha256'; iterations: number; salt: string };
+  iv: string; // hex
+  cipherText: string; // base64(ciphertext || tag)
+}
+
+/** 1.x envelope (no images, fixed 210k iterations, no AAD). */
+export interface BackupEnvelopeV1 {
   version: 1;
   createdAt: number;
   itemCount: number;
-  salt: string; // hex, PBKDF2 salt
-  iv: string; // hex, AES-GCM IV
-  cipherText: string; // base64, AES-256-GCM(JSON({ items }))
+  salt: string;
+  iv: string;
+  cipherText: string;
 }
 
-const AUTH_TAG_BYTES = 16;
+export type BackupEnvelope = BackupEnvelopeV1 | BackupEnvelopeV2;
 
-export async function createEncryptedBackup(passphrase: string): Promise<BackupPayload> {
-  const items = await storage.getAllVaultItemsDecrypted();
-  const salt = newSaltHex();
-  const keyHex = deriveBackupKey(passphrase, salt);
-  const key = Buffer.from(keyHex, 'hex');
-  const iv = crypto.randomBytes(12);
-
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const plaintext = Buffer.from(JSON.stringify({ items }), 'utf8');
-  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-
-  return {
-    version: 1,
-    createdAt: Date.now(),
-    itemCount: items.length,
-    salt,
-    iv: Buffer.from(iv).toString('hex'),
-    cipherText: Buffer.concat([encrypted, authTag]).toString('base64'),
-  };
+export interface BackupContents {
+  items: VaultItem[];
+  /** image id → JPEG bytes */
+  images: Map<string, Buffer>;
 }
 
-/** Decrypts and re-imports every item from a backup payload into the local encrypted vault. */
-export async function restoreFromBackup(payload: BackupPayload, passphrase: string): Promise<number> {
-  const keyHex = deriveBackupKey(passphrase, payload.salt);
-  const key = Buffer.from(keyHex, 'hex');
-  const iv = Buffer.from(payload.iv, 'hex');
-
-  const raw = Buffer.from(payload.cipherText, 'base64');
-  const authTag = raw.subarray(raw.length - AUTH_TAG_BYTES);
-  const encrypted = raw.subarray(0, raw.length - AUTH_TAG_BYTES);
-
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(authTag);
-  // Throws on a wrong passphrase (auth tag mismatch) rather than silently
-  // producing garbage — surface that to the caller as a normal rejection.
-  const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
-
-  const { items } = JSON.parse(decrypted.toString('utf8')) as { items: VaultItem[] };
-  for (const item of items) {
-    await storage.saveVaultItem(item);
+export class WrongPassphraseError extends Error {
+  constructor() {
+    super('That passphrase doesn’t unlock this backup.');
+    this.name = 'WrongPassphraseError';
   }
-  return items.length;
+}
+
+export class InvalidBackupError extends Error {
+  constructor(detail = 'This file isn’t a Kestrel Vault backup.') {
+    super(detail);
+    this.name = 'InvalidBackupError';
+  }
+}
+
+function headerAad(e: Pick<BackupEnvelopeV2, 'format' | 'version' | 'createdAt' | 'itemCount' | 'kdf'>): string {
+  return JSON.stringify([e.format, e.version, e.createdAt, e.itemCount, e.kdf.name, e.kdf.iterations, e.kdf.salt]);
+}
+
+export async function createBackup(
+  contents: BackupContents,
+  passphrase: string,
+  iterations = BACKUP_PBKDF2_ITERATIONS
+): Promise<BackupEnvelopeV2> {
+  const salt = randomBytes(16);
+  const iv = randomBytes(IV_BYTES);
+  const key = await derivePassphraseKey(passphrase, salt, iterations);
+
+  const header = {
+    format: BACKUP_FORMAT,
+    version: 2 as const,
+    createdAt: Date.now(),
+    itemCount: contents.items.length,
+    kdf: { name: 'pbkdf2-sha256' as const, iterations, salt: salt.toString('hex') },
+  };
+
+  const images: Record<string, string> = {};
+  contents.images.forEach((bytes, id) => {
+    images[id] = bytes.toString('base64');
+  });
+  const plaintext = Buffer.from(JSON.stringify({ items: contents.items, images }), 'utf8');
+
+  try {
+    const sealed = aesGcmEncrypt(key, iv, plaintext, headerAad(header));
+    return { ...header, iv: iv.toString('hex'), cipherText: sealed.toString('base64') };
+  } finally {
+    key.fill(0);
+    plaintext.fill(0);
+  }
+}
+
+export function parseEnvelope(json: string): BackupEnvelope {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    throw new InvalidBackupError();
+  }
+  const e = raw as Partial<Omit<BackupEnvelopeV2, 'version'> & Omit<BackupEnvelopeV1, 'version'>> & { version?: unknown };
+  if (e?.version === 2 && e.format === BACKUP_FORMAT && e.kdf && e.iv && e.cipherText) return e as BackupEnvelopeV2;
+  if (e?.version === 1 && e.salt && e.iv && e.cipherText) return e as BackupEnvelopeV1;
+  if (typeof e?.version === 'number' && e.version > 2) {
+    throw new InvalidBackupError('This backup was made by a newer version of Kestrel Vault. Update the app to restore it.');
+  }
+  throw new InvalidBackupError();
+}
+
+export async function openBackup(envelope: BackupEnvelope, passphrase: string): Promise<BackupContents> {
+  const isV2 = envelope.version === 2;
+  const salt = Buffer.from(isV2 ? envelope.kdf.salt : envelope.salt, 'hex');
+  const iterations = isV2 ? envelope.kdf.iterations : 210_000;
+  if (!Number.isInteger(iterations) || iterations < 100_000 || iterations > 10_000_000) {
+    throw new InvalidBackupError('This backup has invalid key-derivation settings.');
+  }
+
+  const key = await derivePassphraseKey(passphrase, salt, iterations);
+  let plain: Buffer;
+  try {
+    plain = aesGcmDecrypt(
+      key,
+      Buffer.from(envelope.iv, 'hex'),
+      Buffer.from(envelope.cipherText, 'base64'),
+      isV2 ? headerAad(envelope) : undefined
+    );
+  } catch {
+    throw new WrongPassphraseError();
+  } finally {
+    key.fill(0);
+  }
+
+  const parsed = JSON.parse(plain.toString('utf8')) as { items?: unknown[]; images?: Record<string, string> };
+  plain.fill(0);
+  if (!Array.isArray(parsed.items)) throw new InvalidBackupError('The backup is damaged.');
+
+  const images = new Map<string, Buffer>();
+  for (const [id, b64] of Object.entries(parsed.images ?? {})) {
+    if (/^[\w-]+$/.test(id)) images.set(id, Buffer.from(b64, 'base64'));
+  }
+  // 1.x items are upgraded on the way in. Their photos were never in the
+  // backup (only device-local paths), so they come back without images.
+  const items = parsed.items.map((raw) =>
+    isLegacyItem(raw) ? migrateLegacyItem(raw as LegacyItem).item : (raw as VaultItem)
+  );
+  return { items, images };
+}
+
+export interface RestorePlan {
+  toWrite: VaultItem[];
+  added: number;
+  updated: number;
+  skipped: number;
+}
+
+/**
+ * Merge by id: new items are added, items that are newer in the backup replace
+ * the local copy, and anything you've changed on this device since the backup
+ * is kept. Restoring never deletes.
+ */
+export function planRestore(local: Map<string, VaultItem>, incoming: VaultItem[]): RestorePlan {
+  const plan: RestorePlan = { toWrite: [], added: 0, updated: 0, skipped: 0 };
+  for (const item of incoming) {
+    if (!item?.id || item.schema !== 2) continue;
+    const mine = local.get(item.id);
+    if (!mine) {
+      plan.toWrite.push(item);
+      plan.added++;
+    } else if (item.updatedAt > mine.updatedAt) {
+      plan.toWrite.push(item);
+      plan.updated++;
+    } else {
+      plan.skipped++;
+    }
+  }
+  return plan;
 }

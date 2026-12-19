@@ -1,24 +1,15 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { createEncryptedBackup, restoreFromBackup, type BackupPayload } from './backup';
 
 /**
- * Cloud backup transport. Uses the `drive.appdata` OAuth scope, which grants
- * access ONLY to a hidden per-app folder that isn't visible in the user's
- * normal Drive UI and can't see any of their other files — the closest thing
- * Drive offers to a private app-storage bucket. Combined with the
- * client-side encryption in backup.ts, Google stores only ciphertext and
- * never has the passphrase or derived key, satisfying the spec's
- * "server/cloud has zero knowledge of payload contents" requirement.
- *
- * Requires a custom Dev/Prod build (Google Sign-In ships native code, so it
- * won't run in Expo Go) and a Google Cloud OAuth client — see README.
+ * Google Drive transport for encrypted backups. Uses the `drive.appdata`
+ * scope: a hidden per-app folder that can't see any of the user's other files.
+ * Only the already-encrypted envelope (backup.ts) is ever uploaded.
  */
 
-const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
-const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
+const FILES_URL = 'https://www.googleapis.com/drive/v3/files';
+const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
 const BACKUP_FILENAME = 'kestrel-vault-backup.json';
 
-/** Call once at app startup (e.g. in App.tsx) with your Google Cloud web client ID. */
 export function configureGoogleSignIn(webClientId: string, iosClientId?: string) {
   GoogleSignin.configure({
     webClientId,
@@ -28,82 +19,80 @@ export function configureGoogleSignIn(webClientId: string, iosClientId?: string)
   });
 }
 
-export async function signInToGoogle() {
+export interface GoogleAccount {
+  email: string;
+  name: string | null;
+}
+
+export function currentGoogleAccount(): GoogleAccount | null {
+  const u = GoogleSignin.getCurrentUser();
+  return u ? { email: u.user.email, name: u.user.name } : null;
+}
+
+/** Restores a previous session without UI, if there is one. */
+export async function restoreGoogleSession(): Promise<GoogleAccount | null> {
+  if (!GoogleSignin.hasPreviousSignIn()) return null;
+  const res = await GoogleSignin.signInSilently();
+  return res.type === 'success' ? { email: res.data.user.email, name: res.data.user.name } : null;
+}
+
+export async function signInToGoogle(): Promise<GoogleAccount | null> {
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-  return GoogleSignin.signIn();
+  const res = await GoogleSignin.signIn();
+  return res.type === 'success' ? { email: res.data.user.email, name: res.data.user.name } : null;
 }
 
 export async function signOutOfGoogle() {
   await GoogleSignin.signOut();
 }
 
-export async function isSignedInToGoogle(): Promise<boolean> {
-  return GoogleSignin.hasPreviousSignIn();
+async function token(): Promise<string> {
+  return (await GoogleSignin.getTokens()).accessToken;
 }
 
-async function getAccessToken(): Promise<string> {
-  const { accessToken } = await GoogleSignin.getTokens();
-  return accessToken;
+export interface RemoteBackupInfo {
+  id: string;
+  modifiedTime: string;
+  size?: string;
 }
 
-async function findBackupFileId(token: string): Promise<string | null> {
+export async function findRemoteBackup(): Promise<RemoteBackupInfo | null> {
   const q = encodeURIComponent(`name = '${BACKUP_FILENAME}'`);
-  const res = await fetch(
-    `${DRIVE_FILES_URL}?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)`,
-    { headers: { Authorization: `Bearer ${token}` } }
-  );
-  if (!res.ok) throw new Error(`Google Drive lookup failed: ${res.status}`);
+  const res = await fetch(`${FILES_URL}?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime,size)`, {
+    headers: { Authorization: `Bearer ${await token()}` },
+  });
+  if (!res.ok) throw new Error(`Google Drive lookup failed (${res.status})`);
   const json = await res.json();
-  return json.files?.[0]?.id ?? null;
+  return json.files?.[0] ?? null;
 }
 
-/** Encrypts the current vault with `passphrase` and uploads it to the app's hidden Drive folder. */
-export async function backupToGoogleDrive(passphrase: string): Promise<void> {
-  const token = await getAccessToken();
-  const payload = await createEncryptedBackup(passphrase);
-  const existingId = await findBackupFileId(token);
-
-  const metadata = existingId
-    ? { name: BACKUP_FILENAME }
-    : { name: BACKUP_FILENAME, parents: ['appDataFolder'] };
-
-  const boundary = 'kestrel_vault_backup_boundary';
+export async function uploadBackup(envelopeJson: string): Promise<void> {
+  const auth = `Bearer ${await token()}`;
+  const existing = await findRemoteBackup();
+  const metadata = existing ? { name: BACKUP_FILENAME } : { name: BACKUP_FILENAME, parents: ['appDataFolder'] };
+  const boundary = `kv_${Date.now().toString(36)}`;
   const body =
-    `--${boundary}\r\n` +
-    `Content-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
-    `--${boundary}\r\n` +
-    `Content-Type: application/json\r\n\r\n${JSON.stringify(payload)}\r\n` +
-    `--${boundary}--`;
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+    `--${boundary}\r\nContent-Type: application/json\r\n\r\n${envelopeJson}\r\n--${boundary}--`;
 
-  const url = existingId
-    ? `${DRIVE_UPLOAD_URL}/${existingId}?uploadType=multipart`
-    : `${DRIVE_UPLOAD_URL}?uploadType=multipart`;
-
-  const res = await fetch(url, {
-    method: existingId ? 'PATCH' : 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': `multipart/related; boundary=${boundary}`,
-    },
-    body,
-  });
-
-  if (!res.ok) {
-    throw new Error(`Google Drive backup failed: ${res.status} ${await res.text()}`);
-  }
+  const res = await fetch(
+    existing ? `${UPLOAD_URL}/${existing.id}?uploadType=multipart` : `${UPLOAD_URL}?uploadType=multipart`,
+    {
+      method: existing ? 'PATCH' : 'POST',
+      headers: { Authorization: auth, 'Content-Type': `multipart/related; boundary=${boundary}` },
+      body,
+    }
+  );
+  if (!res.ok) throw new Error(`Google Drive upload failed (${res.status})`);
 }
 
-/** Returns the number of items restored, or null if no backup was found in Drive. */
-export async function restoreFromGoogleDrive(passphrase: string): Promise<number | null> {
-  const token = await getAccessToken();
-  const fileId = await findBackupFileId(token);
-  if (!fileId) return null;
-
-  const res = await fetch(`${DRIVE_FILES_URL}/${fileId}?alt=media`, {
-    headers: { Authorization: `Bearer ${token}` },
+/** Returns the envelope JSON, or null if this account has no backup yet. */
+export async function downloadBackup(): Promise<string | null> {
+  const existing = await findRemoteBackup();
+  if (!existing) return null;
+  const res = await fetch(`${FILES_URL}/${existing.id}?alt=media`, {
+    headers: { Authorization: `Bearer ${await token()}` },
   });
-  if (!res.ok) throw new Error(`Google Drive download failed: ${res.status}`);
-
-  const payload = (await res.json()) as BackupPayload;
-  return restoreFromBackup(payload, passphrase);
+  if (!res.ok) throw new Error(`Google Drive download failed (${res.status})`);
+  return res.text();
 }

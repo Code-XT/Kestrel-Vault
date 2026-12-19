@@ -1,39 +1,38 @@
 import * as SecureStore from 'expo-secure-store';
-import * as Crypto from 'expo-crypto';
+import { Buffer, KEY_BYTES, randomBytes } from './crypto';
 
 /**
- * Wraps expo-secure-store, which persists to:
- *  - iOS: Keychain Services (optionally requiring biometry per-item)
- *  - Android: Keystore-backed EncryptedSharedPreferences (StrongBox when available)
+ * The master key's only resting place: iOS Keychain / Android Keystore-backed
+ * storage, readable only while the device is unlocked and never migrated to
+ * another device or included in OS backups (THIS_DEVICE_ONLY).
  *
- * This is the ONLY place the raw vault key touches disk, and it never leaves
- * the secure enclave boundary the OS provides.
+ * Same alias as 1.x so existing vaults keep working after the upgrade.
  */
-
 const VAULT_KEY_ALIAS = 'kestrel_vault_master_key_v1';
+const OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
 
 export async function hasVaultKey(): Promise<boolean> {
-  const existing = await SecureStore.getItemAsync(VAULT_KEY_ALIAS);
-  return existing != null;
+  return (await SecureStore.getItemAsync(VAULT_KEY_ALIAS, OPTIONS)) != null;
 }
 
-export async function getOrCreateVaultKey(): Promise<string> {
-  const existing = await SecureStore.getItemAsync(VAULT_KEY_ALIAS);
-  if (existing) return existing;
-
-  const randomBytes = await Crypto.getRandomBytesAsync(32); // 256-bit key
-  const keyHex = Array.from(randomBytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-
-  await SecureStore.setItemAsync(VAULT_KEY_ALIAS, keyHex, {
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  });
-
-  return keyHex;
+/** Returns the raw key bytes, or null if no vault has been set up. */
+export async function readVaultKey(): Promise<Buffer | null> {
+  const hex = await SecureStore.getItemAsync(VAULT_KEY_ALIAS, OPTIONS);
+  if (!hex) return null;
+  const key = Buffer.from(hex, 'hex');
+  if (key.length !== KEY_BYTES) throw new Error('Stored vault key is corrupted');
+  return key;
 }
 
-/** Destructive: wipes the master key, permanently orphaning any existing ciphertext. Used for "erase vault". */
+export async function createVaultKey(): Promise<Buffer> {
+  const key = randomBytes(KEY_BYTES);
+  await SecureStore.setItemAsync(VAULT_KEY_ALIAS, key.toString('hex'), OPTIONS);
+  return key;
+}
+
+/** Destructive: orphans every ciphertext on the device. */
 export async function destroyVaultKey(): Promise<void> {
-  await SecureStore.deleteItemAsync(VAULT_KEY_ALIAS);
+  await SecureStore.deleteItemAsync(VAULT_KEY_ALIAS, OPTIONS);
 }
