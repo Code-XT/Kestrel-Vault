@@ -50,6 +50,7 @@ function describeRestore(r: RestoreSummary) {
   if (r.added) parts.push(`${r.added} added`);
   if (r.updated) parts.push(`${r.updated} updated`);
   if (r.skipped) parts.push(`${r.skipped} already up to date`);
+  if (r.rejected) parts.push(`${r.rejected} skipped because ${r.rejected === 1 ? 'it was' : 'they were'} damaged`);
   return parts.length ? parts.join(', ') : 'Nothing to restore';
 }
 

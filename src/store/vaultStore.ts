@@ -31,19 +31,28 @@ interface VaultState {
   refreshSummaries: () => void;
 }
 
+/**
+ * Builds the in-memory view. An item that can't be summarised (malformed,
+ * e.g. written by an older build) is left out and counted, never allowed to
+ * throw: one bad row must not make the whole vault fail to unlock.
+ */
 function index(items: VaultItem[]) {
   const now = new Date();
   const byId: Record<string, VaultItem> = {};
   const summaries: Record<string, ItemSummary> = {};
+  let broken = 0;
   for (const it of items) {
-    byId[it.id] = it;
-    summaries[it.id] = summarize(it, now);
+    try {
+      summaries[it.id] = summarize(it, now);
+      byId[it.id] = it;
+    } catch {
+      broken++;
+    }
   }
-  const order = items
-    .slice()
+  const order = Object.values(byId)
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .map((i) => i.id);
-  return { items: byId, summaries, order };
+  return { view: { items: byId, summaries, order }, broken };
 }
 
 function imageIds(item?: VaultItem): string[] {
@@ -59,10 +68,11 @@ export const useVault = create<VaultState>((set, get) => ({
 
   load: async () => {
     const { items, failed } = await storage.loadAllItems();
-    set({ ...index(items), loaded: true, unreadable: failed.length });
+    const { view, broken } = index(items);
+    set({ ...view, loaded: true, unreadable: failed.length + broken });
     // Housekeeping off the critical path. Skipped if any row couldn't be read:
     // its photos aren't in the referenced set and must not be deleted.
-    if (failed.length) return;
+    if (failed.length || broken) return;
     setTimeout(() => {
       try {
         sweepOrphanImages(new Set(items.flatMap(imageIds)));
@@ -132,8 +142,8 @@ export const useVault = create<VaultState>((set, get) => ({
     await storage.saveItems(incoming);
     const merged = { ...get().items };
     incoming.forEach((i) => (merged[i.id] = i));
-    set(index(Object.values(merged)));
+    set(index(Object.values(merged)).view);
   },
 
-  refreshSummaries: () => set((s) => index(Object.values(s.items))),
+  refreshSummaries: () => set((s) => index(Object.values(s.items)).view),
 }));

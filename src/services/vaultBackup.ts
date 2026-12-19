@@ -50,12 +50,12 @@ async function buildEnvelopeJson(passphrase: string): Promise<{ json: string; co
   }
 }
 
-export type RestoreSummary = Omit<RestorePlan, 'toWrite'>;
+export type RestoreSummary = Omit<RestorePlan, 'toWrite'> & { rejected: number };
 
 async function restoreFromJson(json: string, passphrase: string): Promise<RestoreSummary> {
   const guard = sessionGuard();
   guard();
-  const { items, images } = await openBackup(parseEnvelope(json), passphrase);
+  const { items, images, rejected } = await openBackup(parseEnvelope(json), passphrase);
   guard(); // key derivation takes seconds; the vault may have locked meanwhile
   const local = new Map(Object.entries(useVault.getState().items));
   const plan = planRestore(local, items);
@@ -87,7 +87,7 @@ async function restoreFromJson(json: string, passphrase: string): Promise<Restor
 
   guard();
   await useVault.getState().putMany(toWrite);
-  return { added: plan.added, updated: plan.updated, skipped: plan.skipped };
+  return { added: plan.added, updated: plan.updated, skipped: plan.skipped, rejected };
 }
 
 // ---------------------------------------------------------------- Google Drive

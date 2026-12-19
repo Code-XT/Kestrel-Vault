@@ -85,6 +85,14 @@ describe('backup', () => {
     expect(out.images.get('img_1')?.toString()).toBe('photo');
   });
 
+  it('drops malformed items instead of restoring them', async () => {
+    const bad = [{ id: 'x', schema: 2 }, { ...item('y', 1), fields: [{ id: 'f', value: 7 }] }] as unknown as VaultItem[];
+    const env = await createBackup({ items: [item('ok', 1), ...bad], images: new Map() }, 'pw', ITER);
+    const out = await openBackup(env, 'pw');
+    expect(out.items.map((i) => i.id)).toEqual(['ok']);
+    expect(out.rejected).toBe(2);
+  });
+
   it('rejects a wrong passphrase', async () => {
     const env = await createBackup({ items: [], images: new Map() }, 'right', ITER);
     await expect(openBackup(env, 'wrong')).rejects.toBeInstanceOf(WrongPassphraseError);
