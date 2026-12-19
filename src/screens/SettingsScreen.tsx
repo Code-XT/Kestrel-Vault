@@ -1,260 +1,291 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, TextInput, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
-import { colors, radii, spacing, typography } from '@/theme/theme';
-import { useAppStore } from '@/store/useAppStore';
-import { destroyVaultKey } from '@/services/keystore';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Header } from '@/components/ui/Header';
+import { Row, Section, SwitchRow } from '@/components/ui/Section';
+import { Segmented } from '@/components/ui/primitives';
+import { toast } from '@/components/ui/Toast';
+import { confirm, notify } from '@/components/ui/Dialog';
+import { PassphraseSheet } from '@/components/PassphraseSheet';
+import { methodLabel } from '@/services/biometrics';
+import { BACKUP_PBKDF2_ITERATIONS } from '@/services/crypto';
+import { InvalidBackupError, WrongPassphraseError } from '@/services/backup';
 import {
-  backupToGoogleDrive,
-  restoreFromGoogleDrive,
+  currentGoogleAccount,
+  restoreGoogleSession,
   signInToGoogle,
   signOutOfGoogle,
-  isSignedInToGoogle,
+  type GoogleAccount,
 } from '@/services/googleDrive';
+import {
+  backupToDrive,
+  exportToFile,
+  pickBackupFile,
+  restoreFromDrive,
+  restoreFromFileContents,
+  type RestoreSummary,
+} from '@/services/vaultBackup';
+import { relativeDay } from '@/domain/dates';
+import { useSession } from '@/store/sessionStore';
+import { useVault } from '@/store/vaultStore';
+import { colors, space, type } from '@/theme/theme';
+import type { RootStackParamList } from '@/navigation/types';
 
-export default function SettingsScreen() {
-  const biometricsAvailable = useAppStore((s) => s.biometricsAvailable);
-  const wipeVault = useAppStore((s) => s.wipeVault);
-  const lock = useAppStore((s) => s.lock);
-  const refreshIndex = useAppStore((s) => s.refreshIndex);
+type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
+type Pending = 'drive-backup' | 'drive-restore' | 'file-export' | 'file-import';
 
-  const [googleConnected, setGoogleConnected] = useState<boolean | null>(null);
-  const [passphrase, setPassphrase] = useState('');
-  const [busy, setBusy] = useState<'backup' | 'restore' | 'connect' | null>(null);
-
-  React.useEffect(() => {
-    isSignedInToGoogle().then(setGoogleConnected).catch(() => setGoogleConnected(false));
-  }, []);
-
-  const requirePassphrase = () => {
-    if (passphrase.trim().length < 8) {
-      Alert.alert('Choose a stronger passphrase', 'Use at least 8 characters. This passphrase encrypts your backup — Kestrel Vault and Google never see it, and it cannot be recovered if lost.');
-      return false;
-    }
-    return true;
-  };
-
-  const handleConnectGoogle = async () => {
-    setBusy('connect');
-    try {
-      await signInToGoogle();
-      setGoogleConnected(true);
-    } catch (e) {
-      Alert.alert('Couldn\u2019t connect', 'Google Sign-In was cancelled or failed. Please try again.');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleDisconnectGoogle = async () => {
-    await signOutOfGoogle();
-    setGoogleConnected(false);
-  };
-
-  const handleBackup = async () => {
-    if (!requirePassphrase()) return;
-    setBusy('backup');
-    try {
-      await backupToGoogleDrive(passphrase);
-      Alert.alert('Backup complete', 'Your encrypted vault has been uploaded to Google Drive.');
-    } catch (e: any) {
-      Alert.alert('Backup failed', e?.message ?? 'Something went wrong while uploading your backup.');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleRestore = async () => {
-    if (!requirePassphrase()) return;
-    Alert.alert(
-      'Restore from Google Drive',
-      'This merges the backed-up items into your current vault. Continue?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Restore',
-          onPress: async () => {
-            setBusy('restore');
-            try {
-              const count = await restoreFromGoogleDrive(passphrase);
-              if (count == null) {
-                Alert.alert('No backup found', 'There\u2019s no Kestrel Vault backup in this Google account yet.');
-              } else {
-                await refreshIndex();
-                Alert.alert('Restore complete', `Restored ${count} item${count === 1 ? '' : 's'} from your backup.`);
-              }
-            } catch (e: any) {
-              Alert.alert('Restore failed', e?.message ?? 'That passphrase may be incorrect, or the backup is corrupted.');
-            } finally {
-              setBusy(null);
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const confirmWipe = () => {
-    Alert.alert(
-      'Erase Vault',
-      'This permanently deletes all cards, IDs, and tickets, and destroys the on-device encryption key. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Erase Everything',
-          style: 'destructive',
-          onPress: async () => {
-            await wipeVault();
-            await destroyVaultKey();
-            lock();
-          },
-        },
-      ]
-    );
-  };
-
+function Control({ label, detail, children }: { label: string; detail?: string; children: ReactNode }) {
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <Text style={[typography.h1, { paddingHorizontal: spacing.md }]}>Settings</Text>
-
-      <View style={styles.section}>
-        <Text style={typography.label}>SECURITY</Text>
-        <Row icon="shield" label="Biometric unlock" value={biometricsAvailable ? 'Available' : 'Not enrolled'} />
-        <Row icon="hard-drive" label="Encryption" value="AES-256-GCM, on-device key" />
-      </View>
-
-      <View style={styles.section}>
-        <Text style={typography.label}>GOOGLE DRIVE BACKUP</Text>
-        <Row
-          icon="cloud"
-          label="Google account"
-          value={googleConnected == null ? 'Checking\u2026' : googleConnected ? 'Connected' : 'Not connected'}
-        />
-
-        {googleConnected ? (
-          <>
-            <Text style={[typography.caption, styles.hint]}>
-              Enter a backup passphrase. It encrypts your data before upload — Google only ever
-              stores ciphertext in a hidden app-only folder it can't read.
-            </Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Backup passphrase"
-              placeholderTextColor={colors.textMuted}
-              secureTextEntry
-              value={passphrase}
-              onChangeText={setPassphrase}
-              autoCapitalize="none"
-            />
-            <View style={styles.buttonRow}>
-              <Pressable style={styles.actionButton} onPress={handleBackup} disabled={busy !== null}>
-                {busy === 'backup' ? <ActivityIndicator color={colors.background} /> : (
-                  <>
-                    <Feather name="upload-cloud" size={14} color={colors.background} />
-                    <Text style={styles.actionLabel}>Back Up Now</Text>
-                  </>
-                )}
-              </Pressable>
-              <Pressable style={[styles.actionButton, styles.actionButtonGhost]} onPress={handleRestore} disabled={busy !== null}>
-                {busy === 'restore' ? <ActivityIndicator color={colors.textPrimary} /> : (
-                  <>
-                    <Feather name="download-cloud" size={14} color={colors.textPrimary} />
-                    <Text style={[styles.actionLabel, styles.actionLabelGhost]}>Restore</Text>
-                  </>
-                )}
-              </Pressable>
-            </View>
-            <Pressable onPress={handleDisconnectGoogle} style={{ marginTop: spacing.sm }}>
-              <Text style={styles.disconnectLabel}>Disconnect Google account</Text>
-            </Pressable>
-          </>
-        ) : (
-          <Pressable style={styles.actionButton} onPress={handleConnectGoogle} disabled={busy !== null}>
-            {busy === 'connect' ? <ActivityIndicator color={colors.background} /> : (
-              <>
-                <Feather name="log-in" size={14} color={colors.background} />
-                <Text style={styles.actionLabel}>Connect Google Drive</Text>
-              </>
-            )}
-          </Pressable>
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={typography.label}>DANGER ZONE</Text>
-        <Pressable style={styles.dangerRow} onPress={confirmWipe}>
-          <Feather name="trash-2" size={16} color={colors.danger} />
-          <Text style={styles.dangerLabel}>Erase Vault</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
-  );
-}
-
-function Row({ icon, label, value }: { icon: any; label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Feather name={icon} size={16} color={colors.textSecondary} />
-      <Text style={[typography.body, { flex: 1, marginLeft: spacing.sm }]}>{label}</Text>
-      <Text style={typography.caption}>{value}</Text>
+    <View style={styles.control}>
+      <Text style={type.body}>{label}</Text>
+      {detail && <Text style={[type.caption, { marginTop: 2, lineHeight: 16 }]}>{detail}</Text>}
+      <View style={{ marginTop: space.md }}>{children}</View>
     </View>
   );
 }
 
+function describeRestore(r: RestoreSummary) {
+  const parts = [];
+  if (r.added) parts.push(`${r.added} added`);
+  if (r.updated) parts.push(`${r.updated} updated`);
+  if (r.skipped) parts.push(`${r.skipped} already up to date`);
+  return parts.length ? parts.join(', ') : 'Nothing to restore';
+}
+
+function errorMessage(e: unknown) {
+  if (e instanceof WrongPassphraseError || e instanceof InvalidBackupError) return e.message;
+  if (e instanceof Error) return e.message;
+  return 'Something went wrong.';
+}
+
+export default function SettingsScreen({ navigation }: Props) {
+  const caps = useSession((s) => s.caps);
+  const settings = useSession((s) => s.settings);
+  const updateSettings = useSession((s) => s.updateSettings);
+  const eraseEverything = useSession((s) => s.eraseEverything);
+  const confirmSensitive = useSession((s) => s.confirmSensitive);
+  const suspend = useSession((s) => s.withAutoLockSuspended);
+  const count = useVault((s) => s.order.length);
+
+  const [account, setAccount] = useState<GoogleAccount | null>(() => {
+    try {
+      return currentGoogleAccount();
+    } catch {
+      return null;
+    }
+  });
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [importJson, setImportJson] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!account) restoreGoogleSession().then(setAccount).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const connect = async () => {
+    try {
+      const a = await suspend(signInToGoogle);
+      if (a) {
+        setAccount(a);
+        toast(`Connected ${a.email}`, 'cloud');
+      }
+    } catch (e) {
+      notify('Couldn’t connect to Google', errorMessage(e), 'cloud-off');
+    }
+  };
+
+  const disconnect = async () => {
+    const ok = await confirm({
+      title: 'Disconnect Google Drive?',
+      message: 'Your existing backup stays in Drive. You can reconnect any time.',
+      confirmLabel: 'Disconnect',
+      icon: 'cloud-off',
+    });
+    if (!ok) return;
+    await signOutOfGoogle().catch(() => {});
+    setAccount(null);
+  };
+
+  const startImport = async () => {
+    try {
+      const json = await suspend(pickBackupFile);
+      if (!json) return;
+      setImportJson(json);
+      setPending('file-import');
+    } catch (e) {
+      notify('Couldn’t open file', errorMessage(e), 'file');
+    }
+  };
+
+  const run = async (passphrase: string) => {
+    setBusy(true);
+    try {
+      switch (pending) {
+        case 'drive-backup': {
+          const n = await backupToDrive(passphrase);
+          await updateSettings({ lastBackupAt: Date.now() });
+          toast(`Backed up ${n} item${n === 1 ? '' : 's'} to Google Drive`, 'upload-cloud');
+          break;
+        }
+        case 'drive-restore': {
+          const r = await restoreFromDrive(passphrase);
+          if (!r) notify('No backup found', 'This Google account doesn’t have a Kestrel Vault backup yet.', 'cloud');
+          else notify('Restore complete', describeRestore(r), 'check-circle');
+          break;
+        }
+        case 'file-export': {
+          await suspend(() => exportToFile(passphrase));
+          await updateSettings({ lastBackupAt: Date.now() });
+          break;
+        }
+        case 'file-import': {
+          if (!importJson) break;
+          const r = await restoreFromFileContents(importJson, passphrase);
+          notify('Restore complete', describeRestore(r), 'check-circle');
+          break;
+        }
+      }
+      setPending(null);
+      setImportJson(null);
+    } catch (e) {
+      // Keep the sheet open on a wrong passphrase so the user can retry.
+      if (e instanceof WrongPassphraseError) notify('Wrong passphrase', e.message, 'key');
+      else {
+        setPending(null);
+        setImportJson(null);
+        notify('That didn’t work', errorMessage(e), 'alert-circle');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const erase = async () => {
+    const ok = await confirm({
+      title: 'Erase everything?',
+      message: `This permanently deletes ${count} item${count === 1 ? '' : 's'}, every photo, and the encryption key on this device. Backups you’ve made elsewhere aren’t touched.`,
+      confirmLabel: 'Erase',
+      destructive: true,
+    });
+    if (!ok) return;
+    if (!(await confirmSensitive('Confirm erasing your vault', true))) return;
+    await eraseEverything();
+  };
+
+  const creating = pending === 'drive-backup' || pending === 'file-export';
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <Header title="Settings" onBack={navigation.goBack} />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Section title="Security">
+          <Row icon="shield" label="Unlock with" value={methodLabel(caps.method)} />
+          <Control label="Auto-lock" detail="Lock the vault after leaving the app for…">
+            <Segmented
+              options={[
+                { value: 0, label: 'Instantly' },
+                { value: 30, label: '30 s' },
+                { value: 60, label: '1 min' },
+                { value: 300, label: '5 min' },
+              ]}
+              value={settings.autoLockSeconds}
+              onChange={(v) => updateSettings({ autoLockSeconds: v })}
+            />
+          </Control>
+          <SwitchRow
+            icon="eye-off"
+            label="Block screenshots"
+            detail="Also hides the vault in the app switcher."
+            value={settings.blockScreenshots}
+            onChange={(v) => updateSettings({ blockScreenshots: v })}
+          />
+          <SwitchRow
+            icon="key"
+            label="Ask before revealing"
+            detail="Require biometrics or your screen lock to show or copy a masked value."
+            value={settings.revealRequiresAuth}
+            onChange={async (v) => {
+              // Turning protection off is itself sensitive.
+              if (!v && !(await confirmSensitive('Turn off reveal protection', true))) return;
+              updateSettings({ revealRequiresAuth: v });
+            }}
+          />
+          <Control label="Re-hide revealed values after">
+            <Segmented
+              options={[
+                { value: 15, label: '15 s' },
+                { value: 30, label: '30 s' },
+                { value: 60, label: '1 min' },
+                { value: 0, label: 'Never' },
+              ]}
+              value={settings.autoHideSeconds}
+              onChange={(v) => updateSettings({ autoHideSeconds: v })}
+            />
+          </Control>
+          <Control label="Clear copied secrets after" detail="Only masked values are cleared, and only if they’re still on the clipboard.">
+            <Segmented
+              options={[
+                { value: 20, label: '20 s' },
+                { value: 45, label: '45 s' },
+                { value: 90, label: '90 s' },
+                { value: 0, label: 'Never' },
+              ]}
+              value={settings.clipboardClearSeconds}
+              onChange={(v) => updateSettings({ clipboardClearSeconds: v })}
+            />
+          </Control>
+        </Section>
+
+        <Section
+          title="Backup"
+          footer={`Backups are encrypted on this phone with your passphrase (PBKDF2-SHA256, ${(BACKUP_PBKDF2_ITERATIONS / 1000).toFixed(0)}k rounds, AES-256-GCM) and include photos. Restoring merges — it never deletes, and keeps anything you changed here more recently.`}
+        >
+          <Row
+            icon="clock"
+            label="Last backup"
+            value={settings.lastBackupAt ? relativeDay(new Date(settings.lastBackupAt)) : 'Never'}
+          />
+          {account ? (
+            <Row icon="cloud" label="Google Drive" detail={account.email} value="Disconnect" onPress={disconnect} chevron={false} />
+          ) : (
+            <Row icon="cloud" label="Connect Google Drive" detail="Stored in a hidden app folder only Kestrel can see." onPress={connect} />
+          )}
+          {account && <Row icon="upload-cloud" label="Back up to Drive" onPress={() => setPending('drive-backup')} />}
+          {account && <Row icon="download-cloud" label="Restore from Drive" onPress={() => setPending('drive-restore')} />}
+          <Row icon="share" label="Export backup file" detail="Save or send an encrypted .kvault file." onPress={() => setPending('file-export')} />
+          <Row icon="file-plus" label="Restore from file" onPress={startImport} />
+        </Section>
+
+        <Section title="About">
+          <Row icon="lock" label="Vault encryption" value="AES-256-GCM" />
+          <Row icon="cpu" label="Key storage" value="Hardware keystore" />
+          <Row icon="archive" label="Items" value={String(count)} />
+        </Section>
+
+        <Section title="Danger zone">
+          <Row icon="trash-2" label="Erase vault" detail="Delete everything on this device." destructive onPress={erase} />
+        </Section>
+      </ScrollView>
+
+      <PassphraseSheet
+        visible={pending !== null}
+        mode={creating ? 'create' : 'enter'}
+        title={creating ? 'Protect your backup' : 'Unlock backup'}
+        busy={busy}
+        onCancel={() => {
+          setPending(null);
+          setImportJson(null);
+        }}
+        onSubmit={run}
+      />
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  section: { marginTop: spacing.lg, paddingHorizontal: spacing.md },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginTop: spacing.sm,
-  },
-  hint: { marginTop: spacing.sm, lineHeight: 16 },
-  input: {
-    color: colors.textPrimary,
-    fontSize: 14,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.md,
-    marginTop: spacing.sm,
-  },
-  buttonRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.accentBlue,
-    borderRadius: radii.pill,
-    paddingVertical: 12,
-  },
-  actionButtonGhost: {
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  actionLabel: { color: colors.background, fontWeight: '700', fontSize: 13 },
-  actionLabelGhost: { color: colors.textPrimary },
-  disconnectLabel: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
-  dangerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    borderRadius: radii.md,
-    padding: spacing.md,
-    marginTop: spacing.sm,
-  },
-  dangerLabel: { color: colors.danger, fontWeight: '700' },
+  container: { flex: 1, backgroundColor: colors.bg },
+  scroll: { paddingHorizontal: space.xl, paddingBottom: space.xxxl },
+  control: { paddingHorizontal: space.lg, paddingVertical: space.md },
 });

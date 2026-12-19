@@ -1,73 +1,134 @@
-import crypto from 'react-native-quick-crypto';
-import { Buffer } from 'buffer';
-import { getOrCreateVaultKey } from './keystore';
+import crypto, { Buffer } from 'react-native-quick-crypto';
+
+export { Buffer };
 
 /**
- * Zero-knowledge local encryption layer, backed by react-native-quick-crypto —
- * a native C++/JSI binding of Node's `crypto` module. All AES work runs off
- * the JS thread on a native thread pool, using real AES-256-GCM (authenticated
- * encryption), rather than a JS-only cipher with a bolted-on HMAC.
+ * AES-256-GCM primitives (react-native-quick-crypto: native C++/JSI, so the
+ * heavy lifting is off the JS interpreter).
  *
- * NOTE: react-native-quick-crypto ships native code and is NOT available in
- * Expo Go. Run via an EAS Development Build or `expo prebuild` (the app's
- * config plugin for it is already registered in app.json).
+ * Session model
+ * -------------
+ * The 256-bit vault key lives in the OS keystore (see keystore.ts). After a
+ * successful unlock it is held here, in memory, for the life of the session —
+ * so we no longer hit SecureStore (an async native round-trip) on every
+ * single record read/write as 1.x did. On lock the buffer is zero-filled and
+ * dropped; any later crypto call throws VaultLockedError.
  *
- * Design:
- * - A 256-bit vault key is generated once on-device with a CSPRNG and stored
- *   ONLY inside the platform secure enclave (Keychain on iOS, Android
- *   Keystore/StrongBox-backed on Android) via expo-secure-store.
- * - The key never leaves the device and is never transmitted, including to
- *   any backup destination — cloud backups upload only ciphertext encrypted
- *   under a separate, passphrase-derived key (see backup.ts).
- * - Every write encrypts the full JSON payload with AES-256-GCM using a
- *   fresh random 96-bit IV per record; the 128-bit auth tag is appended to
- *   the ciphertext and verified automatically on decrypt (decipher.final()
- *   throws if the tag doesn't match, i.e. the record was tampered with or
- *   decrypted with the wrong key).
+ * Record binding
+ * --------------
+ * Every record is encrypted with a fresh 96-bit IV and the record id as GCM
+ * additional authenticated data (AAD). A ciphertext copied onto another row
+ * (or an image blob swapped for another) therefore fails authentication
+ * instead of silently decrypting as the wrong item.
  */
 
-const IV_BYTES = 12; // 96-bit IV, standard for GCM
-const AUTH_TAG_BYTES = 16; // 128-bit GCM auth tag
+export const IV_BYTES = 12;
+export const TAG_BYTES = 16;
+export const KEY_BYTES = 32;
 
-export async function encryptJson(payload: unknown): Promise<{ cipherText: string; iv: string }> {
-  const keyHex = await getOrCreateVaultKey();
-  const key = Buffer.from(keyHex, 'hex');
-  const iv = crypto.randomBytes(IV_BYTES);
+export class VaultLockedError extends Error {
+  constructor() {
+    super('Vault is locked');
+    this.name = 'VaultLockedError';
+  }
+}
 
+let sessionKey: Buffer | null = null;
+/** Bumped on every open/close, so long operations can tell the session they started in has ended. */
+let generation = 0;
+
+export function openSession(key: Uint8Array): void {
+  closeSession();
+  if (key.length !== KEY_BYTES) throw new Error('Invalid vault key length');
+  sessionKey = Buffer.from(key);
+  generation++;
+}
+
+export function closeSession(): void {
+  if (sessionKey) sessionKey.fill(0);
+  sessionKey = null;
+  generation++;
+}
+
+export function sessionGeneration(): number {
+  return generation;
+}
+
+export function isSessionOpen(): boolean {
+  return sessionKey !== null;
+}
+
+function requireKey(): Buffer {
+  if (!sessionKey) throw new VaultLockedError();
+  return sessionKey;
+}
+
+export function randomBytes(n: number): Buffer {
+  return Buffer.from(crypto.randomBytes(n));
+}
+
+// ---------------------------------------------------------------- primitives
+
+/** Returns ciphertext || 16-byte tag. */
+export function aesGcmEncrypt(key: Uint8Array, iv: Uint8Array, plaintext: Uint8Array, aad?: string): Buffer {
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const plaintext = Buffer.from(JSON.stringify(payload), 'utf8');
-  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-
-  return {
-    cipherText: Buffer.concat([encrypted, authTag]).toString('base64'),
-    iv: Buffer.from(iv).toString('hex'),
-  };
+  if (aad) cipher.setAAD(Buffer.from(aad, 'utf8'));
+  const encrypted = Buffer.concat([Buffer.from(cipher.update(plaintext)), Buffer.from(cipher.final())]);
+  return Buffer.concat([encrypted, Buffer.from(cipher.getAuthTag())]);
 }
 
-export async function decryptJson<T>(cipherText: string, ivHex: string): Promise<T> {
-  const keyHex = await getOrCreateVaultKey();
-  const key = Buffer.from(keyHex, 'hex');
-  const iv = Buffer.from(ivHex, 'hex');
-
-  const raw = Buffer.from(cipherText, 'base64');
-  const authTag = raw.subarray(raw.length - AUTH_TAG_BYTES);
-  const encrypted = raw.subarray(0, raw.length - AUTH_TAG_BYTES);
-
+/** Inverse of aesGcmEncrypt. Throws if the key, AAD or data are wrong. */
+export function aesGcmDecrypt(key: Uint8Array, iv: Uint8Array, sealed: Uint8Array, aad?: string): Buffer {
+  const raw = Buffer.from(sealed);
+  if (raw.length < TAG_BYTES) throw new Error('Ciphertext too short');
+  const tag = raw.subarray(raw.length - TAG_BYTES);
+  const body = raw.subarray(0, raw.length - TAG_BYTES);
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(authTag);
-  // Throws if the auth tag doesn't verify — i.e. wrong key or tampered ciphertext.
-  const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
-  return JSON.parse(decrypted.toString('utf8')) as T;
+  if (aad) decipher.setAAD(Buffer.from(aad, 'utf8'));
+  decipher.setAuthTag(tag);
+  return Buffer.concat([Buffer.from(decipher.update(body)), Buffer.from(decipher.final())]);
 }
 
-/** Derives a passphrase-based key for encrypted export/backup payloads (separate from the device vault key). */
-export function deriveBackupKey(passphrase: string, saltHex: string): string {
-  const salt = Buffer.from(saltHex, 'hex');
-  const key = crypto.pbkdf2Sync(passphrase, salt, 210_000, 32, 'sha256');
-  return Buffer.from(key).toString('hex');
+// ---------------------------------------------------------------- session helpers
+
+export interface SealedRecord {
+  cipherText: string; // base64(ciphertext || tag)
+  iv: string; // hex
 }
 
-export function newSaltHex(): string {
-  return Buffer.from(crypto.randomBytes(16)).toString('hex');
+export function sealJson(payload: unknown, aad: string): SealedRecord {
+  const iv = randomBytes(IV_BYTES);
+  const sealed = aesGcmEncrypt(requireKey(), iv, Buffer.from(JSON.stringify(payload), 'utf8'), aad);
+  return { cipherText: sealed.toString('base64'), iv: iv.toString('hex') };
+}
+
+/** `aad` may be omitted only for legacy (1.x) records, which were sealed without it. */
+export function openJson<T>(record: SealedRecord, aad?: string): T {
+  const plain = aesGcmDecrypt(requireKey(), Buffer.from(record.iv, 'hex'), Buffer.from(record.cipherText, 'base64'), aad);
+  return JSON.parse(plain.toString('utf8')) as T;
+}
+
+/** Binary envelope for files: iv (12) || ciphertext || tag (16). */
+export function sealBytes(plain: Uint8Array, aad: string): Uint8Array {
+  const iv = randomBytes(IV_BYTES);
+  return new Uint8Array(Buffer.concat([iv, aesGcmEncrypt(requireKey(), iv, plain, aad)]));
+}
+
+export function openBytes(envelope: Uint8Array, aad: string): Buffer {
+  const buf = Buffer.from(envelope);
+  return aesGcmDecrypt(requireKey(), buf.subarray(0, IV_BYTES), buf.subarray(IV_BYTES), aad);
+}
+
+// ---------------------------------------------------------------- passphrase KDF (backups)
+
+/** OWASP 2023 guidance for PBKDF2-HMAC-SHA256. */
+export const BACKUP_PBKDF2_ITERATIONS = 600_000;
+
+export function derivePassphraseKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.pbkdf2(passphrase, salt, iterations, KEY_BYTES, 'sha256', (err: Error | null, key?: Uint8Array) => {
+      if (err || !key) reject(err ?? new Error('Key derivation failed'));
+      else resolve(Buffer.from(key));
+    });
+  });
 }

@@ -2,16 +2,11 @@
   "expo": {
     "name": "Kestrel Vault",
     "slug": "kestrel-vault",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "kestrelvault",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0B0B0F"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -21,7 +16,7 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Kestrel Vault uses Face ID to securely unlock your encrypted card and document vault.",
-        "NSCameraUsageDescription": "Kestrel Vault uses the camera to scan and store images of your cards, IDs, and tickets.",
+        "NSCameraUsageDescription": "Kestrel Vault uses the camera to photograph your cards and scan ticket barcodes. Images are encrypted on the device.",
         "NSPhotoLibraryUsageDescription": "Kestrel Vault needs access to your photo library to import card and ticket images."
       }
     },
@@ -35,18 +30,34 @@
       "permissions": [
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT",
-        "android.permission.CAMERA",
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.RECORD_AUDIO"
-      ]
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_SETTINGS"
+      ],
+      "allowBackup": false
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#0B0B0F",
+          "resizeMode": "contain",
+          "imageWidth": 200
+        }
+      ],
       "expo-secure-store",
       "expo-sqlite",
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Kestrel Vault to access your camera to scan cards, IDs, and tickets."
+          "cameraPermission": "Allow Kestrel Vault to access your camera to scan cards, IDs, and tickets.",
+          "recordAudioAndroid": false
         }
       ],
       [
@@ -66,6 +77,13 @@
         "@react-native-google-signin/google-signin",
         {
           "iosUrlScheme": "com.googleusercontent.apps.REPLACE_WITH_YOUR_IOS_OAUTH_CLIENT_ID"
+        }
+      ],
+      "expo-sharing",
+      [
+        "react-native-document-scanner-plugin",
+        {
+          "cameraPermission": "Kestrel Vault uses the camera to scan your cards, IDs and tickets. Images are encrypted on the device."
         }
       ]
     ],

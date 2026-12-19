@@ -1,58 +1,49 @@
-import React from 'react';
-import { NavigationContainer, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '@/theme/theme';
-import { useAppStore } from '@/store/useAppStore';
-
+import { useSession } from '@/store/sessionStore';
 import LockScreen from '@/screens/LockScreen';
-import VaultListScreen from '@/screens/VaultListScreen';
-import AddCardScreen from '@/screens/AddCardScreen';
-import AddTicketScreen from '@/screens/AddTicketScreen';
+import HomeScreen from '@/screens/HomeScreen';
 import DetailScreen from '@/screens/DetailScreen';
+import EditorScreen from '@/screens/EditorScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
-
-export type RootStackParamList = {
-  VaultList: undefined;
-  AddCard: undefined;
-  AddTicket: undefined;
-  Detail: { id: string };
-  Settings: undefined;
-};
+import PresentScreen from '@/screens/PresentScreen';
+import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const navTheme = {
+const theme: Theme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: colors.background,
-    card: colors.background,
-    text: colors.textPrimary,
-    border: colors.border,
-    primary: colors.accentBlue,
+    background: colors.bg,
+    card: colors.bg,
+    text: colors.text,
+    border: colors.line,
+    primary: colors.accent,
   },
 };
 
+/**
+ * Locked → only the lock screen exists. The unlocked stack is unmounted on
+ * lock, so no decrypted screen survives in memory or in the back stack.
+ */
 export default function RootNavigator() {
-  const isUnlocked = useAppStore((s) => s.isUnlocked);
-
-  if (!isUnlocked) {
-    return (
-      <NavigationContainer theme={navTheme}>
-        <LockScreen />
-      </NavigationContainer>
-    );
-  }
+  const unlocked = useSession((s) => s.status === 'unlocked');
 
   return (
-    <NavigationContainer theme={navTheme}>
-      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
-        <Stack.Screen name="VaultList" component={VaultListScreen} />
-        <Stack.Screen name="AddCard" component={AddCardScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="AddTicket" component={AddTicketScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="Detail" component={DetailScreen} />
-        <Stack.Screen name="Settings" component={SettingsScreen} />
-      </Stack.Navigator>
+    <NavigationContainer theme={theme}>
+      {unlocked ? (
+        <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.bg } }}>
+          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="Detail" component={DetailScreen} />
+          <Stack.Screen name="Editor" component={EditorScreen} options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+          <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="Present" component={PresentScreen} options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        </Stack.Navigator>
+      ) : (
+        <LockScreen />
+      )}
     </NavigationContainer>
   );
 }
