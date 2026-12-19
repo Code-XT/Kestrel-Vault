@@ -74,6 +74,9 @@ interface SessionState {
   dismissNotice: () => void;
 }
 
+/** Longest a single hand-off (camera, scanner, picker, share sheet) may hold auto-lock off. */
+const SUSPEND_CEILING_MS = 10 * 60_000;
+
 export const useSession = create<SessionState>((set, get) => {
   async function openVault(key: Uint8Array) {
     openSession(key);
@@ -218,11 +221,22 @@ export const useSession = create<SessionState>((set, get) => {
 
     withAutoLockSuspended: async (fn) => {
       set((s) => ({ autoLockSuspended: s.autoLockSuspended + 1 }));
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
+        set((s) => ({ autoLockSuspended: Math.max(0, s.autoLockSuspended - 1) }));
+      };
+      // A native hand-off that never calls back (lost activity result, a
+      // second launch replacing the first) must not keep auto-lock suspended
+      // for the rest of the session.
+      const ceiling = setTimeout(release, SUSPEND_CEILING_MS);
       try {
         return await fn();
       } finally {
+        clearTimeout(ceiling);
         // Give the OS a beat to report the app as active again before re-arming.
-        setTimeout(() => set((s) => ({ autoLockSuspended: Math.max(0, s.autoLockSuspended - 1) })), 800);
+        setTimeout(release, 800);
       }
     },
 

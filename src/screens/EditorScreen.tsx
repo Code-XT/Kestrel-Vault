@@ -272,6 +272,24 @@ export default function EditorScreen({ route, navigation }: Props) {
     if (uri) await withBusy(side, () => ingest(side, uri));
   };
 
+  /**
+   * One hand-off at a time. The scanner keeps a single pending callback, so a
+   * second launch (a quick double tap) would orphan the first promise and
+   * leave auto-lock suspended for the rest of the session.
+   */
+  const handoff = useRef(false);
+  const exclusive = (fn: (side: 'front' | 'back') => Promise<void>) => async (side: 'front' | 'back') => {
+    if (handoff.current || busyPhoto) return;
+    handoff.current = true;
+    try {
+      await fn(side);
+    } finally {
+      handoff.current = false;
+    }
+  };
+  const scanSide = exclusive(scan);
+  const pickSide = exclusive(pickFromLibrary);
+
   const removePhoto = (side: 'front' | 'back') => {
     dropIfFresh(draftRef.current.images[side]);
     update((d) => ({ images: { ...d.images, [side]: undefined } }));
@@ -365,8 +383,8 @@ export default function EditorScreen({ route, navigation }: Props) {
                   busy={busyPhoto === 'front'}
                   portrait={portrait}
                   hint={def.ocr ? 'Scan to auto-fill' : undefined}
-                  onCamera={() => scan('front')}
-                  onLibrary={() => pickFromLibrary('front')}
+                  onCamera={() => scanSide('front')}
+                  onLibrary={() => pickSide('front')}
                   onRemove={() => removePhoto('front')}
                 />
                 {def.shape === 'card' ? (
@@ -375,8 +393,8 @@ export default function EditorScreen({ route, navigation }: Props) {
                     imageId={draft.images.back}
                     busy={busyPhoto === 'back'}
                     portrait={portrait}
-                    onCamera={() => scan('back')}
-                    onLibrary={() => pickFromLibrary('back')}
+                    onCamera={() => scanSide('back')}
+                    onLibrary={() => pickSide('back')}
                     onRemove={() => removePhoto('back')}
                   />
                 ) : (
