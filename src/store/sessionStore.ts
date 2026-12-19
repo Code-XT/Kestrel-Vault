@@ -6,6 +6,7 @@ import { authenticate, getAuthCapabilities, type AuthCapabilities } from '@/serv
 import { clearImageCache, deleteAllImages, purgePlaintextCaches } from '@/services/images';
 import { flushSensitiveClipboard } from '@/services/clipboard';
 import { migrateLegacyVaultIfNeeded } from '@/services/migration';
+import { hasHiddenContent } from '@/domain/categories';
 import { useVault } from './vaultStore';
 
 export interface Settings {
@@ -228,3 +229,12 @@ export const useSession = create<SessionState>((set, get) => {
     dismissNotice: () => set({ notice: null }),
   };
 });
+
+/**
+ * Opening the editor reveals every masked value and hidden photo, so with
+ * “Ask before revealing” on it needs the same confirmation as tapping Show.
+ */
+export function confirmEdit(item: Parameters<typeof hasHiddenContent>[0]): Promise<boolean> {
+  if (!hasHiddenContent(item)) return Promise.resolve(true);
+  return useSession.getState().confirmSensitive('Edit this item');
+}

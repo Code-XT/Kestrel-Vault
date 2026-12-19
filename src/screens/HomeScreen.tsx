@@ -11,7 +11,7 @@ import type { Category, CategoryGroup, VaultItem } from '@/domain/types';
 import { useVault } from '@/store/vaultStore';
 import { confirm, showMenu, type MenuItem } from '@/components/ui/Dialog';
 import { WalletStack } from '@/components/WalletStack';
-import { useSession } from '@/store/sessionStore';
+import { confirmEdit, useSession } from '@/store/sessionStore';
 import { UpNextCard, VaultRow } from '@/components/VaultRow';
 import { Chip, CategoryTile, IconButton } from '@/components/ui/primitives';
 import { TextField } from '@/components/ui/TextField';
@@ -134,7 +134,13 @@ export default function HomeScreen({ navigation }: Props) {
           icon: 'star',
           onPress: () => useVault.getState().toggleFavorite(id),
         },
-        { label: 'Edit', icon: 'edit-3', onPress: () => navigation.navigate('Editor', { id }) },
+        {
+          label: 'Edit',
+          icon: 'edit-3',
+          onPress: async () => {
+            if (await confirmEdit(it)) navigation.navigate('Editor', { id });
+          },
+        },
       ];
       if (it.barcode?.value)
         items.push({ label: 'Show code full screen', icon: 'maximize', onPress: () => navigation.navigate('Present', { id }) });
