@@ -56,11 +56,19 @@ const useDialogs = create<DialogState>((set) => ({
   current: null,
   queue: [],
   seq: 0,
-  push: (e) =>
+  push: (e) => {
+    // Nothing is shown over the lock screen or carried into the next session:
+    // a dialog asked for while locked (e.g. an error from work the lock
+    // interrupted) settles as cancelled right away.
+    if (useSession.getState().status !== 'unlocked') {
+      cancelActionOf({ ...e, id: 0 } as Entry)?.onPress?.();
+      return;
+    }
     set((s) => {
       const entry = { ...e, id: s.seq + 1 } as Entry;
       return s.current ? { queue: [...s.queue, entry], seq: s.seq + 1 } : { current: entry, seq: s.seq + 1 };
-    }),
+    });
+  },
   close: () => set((s) => ({ current: s.queue[0] ?? null, queue: s.queue.slice(1) })),
   cancelAll: () =>
     set((s) => {
