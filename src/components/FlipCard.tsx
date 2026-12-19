@@ -9,6 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import { useImage } from '@/hooks/useImage';
 import { colors, radii, shadow, space, type } from '@/theme/theme';
 import { IconButton } from './ui/primitives';
+import { PrivacyShield } from './ui/PrivacyShield';
 
 /** ISO/IEC 7810 ID-1, the size of bank cards and most ID cards. */
 export const CARD_ASPECT = 1.586;
@@ -194,6 +195,7 @@ function PhotoViewer({ id, visible, onClose }: { id?: string; visible: boolean; 
           <IconButton icon="x" label="Close" onPress={onClose} />
         </View>
       </View>
+      <PrivacyShield />
     </Modal>
   );
 }

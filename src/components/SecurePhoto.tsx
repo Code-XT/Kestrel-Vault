@@ -6,6 +6,7 @@ import { useImage } from '@/hooks/useImage';
 import { useReveal } from '@/hooks/useReveal';
 import { colors, radii, space, type } from '@/theme/theme';
 import { IconButton } from './ui/primitives';
+import { PrivacyShield } from './ui/PrivacyShield';
 import { Tap } from './ui/Tap';
 
 /**
@@ -58,6 +59,7 @@ export function SecurePhoto({
             <IconButton icon="x" label="Close" onPress={() => setViewer(false)} />
           </View>
         </View>
+        <PrivacyShield />
       </Modal>
     </View>
   );

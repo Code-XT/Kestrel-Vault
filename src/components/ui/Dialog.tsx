@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { create } from 'zustand';
 import { Tap } from '@/components/ui/Tap';
 import { useSession } from '@/store/sessionStore';
+import { PrivacyShield } from './PrivacyShield';
 import { colors, radii, shadow, space, type } from '@/theme/theme';
 
 /**
@@ -226,6 +227,7 @@ export function DialogHost() {
           </Animated.View>
         </View>
       )}
+      <PrivacyShield />
     </Modal>
   );
 }

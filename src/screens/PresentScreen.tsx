@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { PrivacyShield } from '@/components/ui/PrivacyShield';
 import { Image, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -76,6 +77,8 @@ export default function PresentScreen({ route, navigation }: Props) {
       <View style={styles.foot}>
         <Button label="Done" variant="secondary" onPress={navigation.goBack} style={styles.done} />
       </View>
+      {/* On iOS this screen is a native modal above the root shield. */}
+      <PrivacyShield />
     </SafeAreaView>
   );
 }
