@@ -3,10 +3,10 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import RootNavigator from '@/navigation/RootNavigator';
 import { ToastHost } from '@/components/ui/Toast';
 import { DialogHost } from '@/components/ui/Dialog';
+import { PrivacyShield } from '@/components/ui/PrivacyShield';
 import { useAppLifecycle } from '@/hooks/useAppLifecycle';
 import { useSession } from '@/store/sessionStore';
 import { configureGoogleSignIn } from '@/services/googleDrive';
@@ -43,11 +43,7 @@ export default function App() {
         <DialogHost />
         <ToastHost />
         {/* Privacy shield: what the app switcher snapshot shows. */}
-        {obscured && (
-          <View style={[StyleSheet.absoluteFill, styles.center, styles.shield]} pointerEvents="none">
-            <MaterialCommunityIcons name="shield-lock-outline" size={48} color={colors.accent} />
-          </View>
-        )}
+        {obscured && <PrivacyShield />}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -56,5 +52,4 @@ export default function App() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
-  shield: { zIndex: 100 },
 });

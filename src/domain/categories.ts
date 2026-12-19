@@ -305,6 +305,21 @@ export function photosHidden(item: { category: Category; hidePhotos?: boolean })
   return item.hidePhotos ?? categoryDef(item.category).sensitivePhotos;
 }
 
+/**
+ * Whether opening the item shows anything normally kept hidden. The editor
+ * shows masked values and hidden photos in full, so it sits behind the same
+ * reveal check as tapping Show.
+ */
+export function hasHiddenContent(item: {
+  category: Category;
+  hidePhotos?: boolean;
+  fields: { sensitive: boolean; value: string }[];
+  images: { front?: string; back?: string };
+}): boolean {
+  const photos = !!(item.images.front || item.images.back) && photosHidden(item);
+  return photos || item.fields.some((f) => f.sensitive && f.value.trim() !== '');
+}
+
 export function isTicket(c: Category): boolean {
   return categoryDef(c).group === 'tickets';
 }

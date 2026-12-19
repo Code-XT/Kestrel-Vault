@@ -9,6 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import { useImage } from '@/hooks/useImage';
 import { colors, radii, shadow, space, type } from '@/theme/theme';
 import { IconButton } from './ui/primitives';
+import { PrivacyShield } from './ui/PrivacyShield';
 
 /** ISO/IEC 7810 ID-1, the size of bank cards and most ID cards. */
 export const CARD_ASPECT = 1.586;
@@ -51,6 +52,13 @@ export function FlipCard({
   const start = useSharedValue(0);
   const [showingBack, setShowingBack] = useState(false);
   const [viewer, setViewer] = useState(false);
+  // Hiding the photos (auto-hide, Hide card) also closes the full-screen view,
+  // so revealing again doesn't reopen it unasked.
+  const [wasHidden, setWasHidden] = useState(hidden);
+  if (wasHidden !== hidden) {
+    setWasHidden(hidden);
+    if (hidden) setViewer(false);
+  }
   const canFlip = !!back || !!backFallback;
 
   const settle = (target: number) => {
@@ -86,6 +94,7 @@ export function FlipCard({
     });
 
   const hold = Gesture.LongPress()
+    .enabled(!hidden)
     .minDuration(400)
     .onStart(() => {
       scheduleOnRN(setViewer, true);
@@ -186,6 +195,7 @@ function PhotoViewer({ id, visible, onClose }: { id?: string; visible: boolean; 
           <IconButton icon="x" label="Close" onPress={onClose} />
         </View>
       </View>
+      <PrivacyShield />
     </Modal>
   );
 }

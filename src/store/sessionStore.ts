@@ -6,6 +6,7 @@ import { authenticate, getAuthCapabilities, type AuthCapabilities } from '@/serv
 import { clearImageCache, deleteAllImages, purgePlaintextCaches } from '@/services/images';
 import { flushSensitiveClipboard } from '@/services/clipboard';
 import { migrateLegacyVaultIfNeeded } from '@/services/migration';
+import { hasHiddenContent } from '@/domain/categories';
 import { useVault } from './vaultStore';
 
 export interface Settings {
@@ -72,6 +73,9 @@ interface SessionState {
   withAutoLockSuspended: <T>(fn: () => Promise<T>) => Promise<T>;
   dismissNotice: () => void;
 }
+
+/** Longest a single hand-off (camera, scanner, picker, share sheet) may hold auto-lock off. */
+const SUSPEND_CEILING_MS = 10 * 60_000;
 
 export const useSession = create<SessionState>((set, get) => {
   async function openVault(key: Uint8Array) {
@@ -217,14 +221,34 @@ export const useSession = create<SessionState>((set, get) => {
 
     withAutoLockSuspended: async (fn) => {
       set((s) => ({ autoLockSuspended: s.autoLockSuspended + 1 }));
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
+        set((s) => ({ autoLockSuspended: Math.max(0, s.autoLockSuspended - 1) }));
+      };
+      // A native hand-off that never calls back (lost activity result, a
+      // second launch replacing the first) must not keep auto-lock suspended
+      // for the rest of the session.
+      const ceiling = setTimeout(release, SUSPEND_CEILING_MS);
       try {
         return await fn();
       } finally {
+        clearTimeout(ceiling);
         // Give the OS a beat to report the app as active again before re-arming.
-        setTimeout(() => set((s) => ({ autoLockSuspended: Math.max(0, s.autoLockSuspended - 1) })), 800);
+        setTimeout(release, 800);
       }
     },
 
     dismissNotice: () => set({ notice: null }),
   };
 });
+
+/**
+ * Opening the editor reveals every masked value and hidden photo, so with
+ * “Ask before revealing” on it needs the same confirmation as tapping Show.
+ */
+export function confirmEdit(item: Parameters<typeof hasHiddenContent>[0]): Promise<boolean> {
+  if (!hasHiddenContent(item)) return Promise.resolve(true);
+  return useSession.getState().confirmSensitive('Edit this item');
+}

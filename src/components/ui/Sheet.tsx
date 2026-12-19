@@ -2,6 +2,7 @@ import React from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, space, type } from '@/theme/theme';
+import { PrivacyShield } from './PrivacyShield';
 
 /** Bottom sheet built on the native Modal (slide animation, back-button dismiss). */
 export function Sheet({
@@ -29,6 +30,7 @@ export function Sheet({
           {children}
         </View>
       </KeyboardAvoidingView>
+      <PrivacyShield />
     </Modal>
   );
 }

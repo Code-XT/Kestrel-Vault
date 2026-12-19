@@ -6,6 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { categoryDef, photosHidden } from '@/domain/categories';
 import { formatDate, relativeDay } from '@/domain/dates';
 import { useVault } from '@/store/vaultStore';
+import { confirmEdit } from '@/store/sessionStore';
 import { useReveal } from '@/hooks/useReveal';
 import { CardFace } from '@/components/CardFace';
 import { FlipCard } from '@/components/FlipCard';
@@ -49,6 +50,10 @@ export default function DetailScreen({ route, navigation }: Props) {
     item.images.back && { id: item.images.back, label: 'Back' },
   ].filter(Boolean) as { id: string; label: string }[];
 
+  const editItem = async () => {
+    if (await confirmEdit(item)) navigation.navigate('Editor', { id: item.id });
+  };
+
   const confirmDelete = async () => {
     const ok = await confirm({
       title: 'Delete item?',
@@ -75,7 +80,7 @@ export default function DetailScreen({ route, navigation }: Props) {
               label={item.favorite ? 'Remove star' : 'Star'}
               onPress={() => toggleFavorite(item.id)}
             />
-            <IconButton icon="edit-2" label="Edit" onPress={() => navigation.navigate('Editor', { id: item.id })} />
+            <IconButton icon="edit-2" label="Edit" onPress={editItem} />
           </>
         }
       />

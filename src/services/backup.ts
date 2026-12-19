@@ -9,6 +9,7 @@ import {
 } from './crypto';
 import { isLegacyItem, migrateLegacyItem, type LegacyItem } from '@/domain/migrate';
 import type { VaultItem } from '@/domain/types';
+import { cleanVaultItem } from '@/domain/validate';
 
 /**
  * Portable, passphrase-encrypted backup.
@@ -48,6 +49,11 @@ export interface BackupContents {
   items: VaultItem[];
   /** image id → JPEG bytes */
   images: Map<string, Buffer>;
+}
+
+export interface OpenedBackup extends BackupContents {
+  /** Items dropped because they were malformed. */
+  rejected: number;
 }
 
 export class WrongPassphraseError extends Error {
@@ -116,7 +122,7 @@ export function parseEnvelope(json: string): BackupEnvelope {
   throw new InvalidBackupError();
 }
 
-export async function openBackup(envelope: BackupEnvelope, passphrase: string): Promise<BackupContents> {
+export async function openBackup(envelope: BackupEnvelope, passphrase: string): Promise<OpenedBackup> {
   const isV2 = envelope.version === 2;
   const salt = Buffer.from(isV2 ? envelope.kdf.salt : envelope.salt, 'hex');
   const iterations = isV2 ? envelope.kdf.iterations : 210_000;
@@ -149,10 +155,22 @@ export async function openBackup(envelope: BackupEnvelope, passphrase: string): 
   }
   // 1.x items are upgraded on the way in. Their photos were never in the
   // backup (only device-local paths), so they come back without images.
-  const items = parsed.items.map((raw) =>
-    isLegacyItem(raw) ? migrateLegacyItem(raw as LegacyItem).item : (raw as VaultItem)
-  );
-  return { items, images };
+  // The passphrase only proves who made the backup, not that its contents are
+  // well-formed: every item is checked and malformed ones are dropped, so a
+  // crafted file can't plant an item that breaks the vault on every unlock.
+  const items: VaultItem[] = [];
+  let rejected = 0;
+  for (const raw of parsed.items) {
+    let clean: VaultItem | null = null;
+    try {
+      clean = cleanVaultItem(isLegacyItem(raw) ? migrateLegacyItem(raw as LegacyItem).item : raw);
+    } catch {
+      clean = null;
+    }
+    if (clean) items.push(clean);
+    else rejected++;
+  }
+  return { items, images, rejected };
 }
 
 export interface RestorePlan {

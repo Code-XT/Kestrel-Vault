@@ -1,20 +1,36 @@
+import { AppState, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 
 /**
  * Copy with auto-clear for secrets: after `clearAfterMs` the clipboard is
- * wiped — but only if it still holds what we put there, so we never clobber
+ * wiped, but only if it still holds what we put there, so we never clobber
  * something the user copied from another app in the meantime.
+ *
+ * Android 10+ won't let an app read the clipboard while it's in the
+ * background, which is exactly when the timer usually fires (the user copied
+ * a number to paste it elsewhere). There an empty read means "can't tell", and
+ * we clear anyway: leaving a card number on the clipboard is the worse failure.
  */
 
 let pending: { value: string; timer: ReturnType<typeof setTimeout> } | null = null;
 
+const cannotRead = () => Platform.OS === 'android' && AppState.currentState !== 'active';
+
 async function clearIfOurs(value: string) {
+  let current: string | null = null;
   try {
-    const current = await Clipboard.getStringAsync();
-    if (current === value) await Clipboard.setStringAsync('');
+    current = await Clipboard.getStringAsync();
   } catch {
-    // clipboard unavailable (backgrounded on iOS); nothing to do
+    current = null;
+  }
+  // A different, readable value means the user copied something else: keep it.
+  const ours = current === value || (!current && cannotRead());
+  if (!ours) return;
+  try {
+    await Clipboard.setStringAsync('');
+  } catch {
+    // clipboard unavailable; nothing more we can do
   }
 }
 

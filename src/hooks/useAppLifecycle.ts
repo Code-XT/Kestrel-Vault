@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import * as ScreenCapture from 'expo-screen-capture';
+import { setObscured, usePrivacyShield } from '@/components/ui/PrivacyShield';
 import { useSession } from '@/store/sessionStore';
 import { useVault } from '@/store/vaultStore';
 
@@ -22,7 +23,7 @@ const SUSPENDED_GRACE_SECONDS = 120;
 export function useAppLifecycle() {
   const status = useSession((s) => s.status);
   const blockScreenshots = useSession((s) => s.settings.blockScreenshots);
-  const [obscured, setObscured] = useState(false);
+  const obscured = usePrivacyShield((s) => s.obscured);
   const backgroundedAt = useRef<number | null>(null);
   const lastDay = useRef(new Date().toDateString());
 

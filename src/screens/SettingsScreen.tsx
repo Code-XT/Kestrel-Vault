@@ -50,6 +50,7 @@ function describeRestore(r: RestoreSummary) {
   if (r.added) parts.push(`${r.added} added`);
   if (r.updated) parts.push(`${r.updated} updated`);
   if (r.skipped) parts.push(`${r.skipped} already up to date`);
+  if (r.rejected) parts.push(`${r.rejected} skipped because ${r.rejected === 1 ? 'it was' : 'they were'} damaged`);
   return parts.length ? parts.join(', ') : 'Nothing to restore';
 }
 
@@ -106,6 +107,14 @@ export default function SettingsScreen({ navigation }: Props) {
     if (!ok) return;
     await signOutOfGoogle().catch(() => {});
     setAccount(null);
+  };
+
+  /**
+   * A backup is the whole vault under a passphrase of the exporter's choosing,
+   * so it always needs the device unlock, whatever the reveal setting.
+   */
+  const startExport = async (kind: 'drive-backup' | 'file-export') => {
+    if (await confirmSensitive('Back up your vault', true)) setPending(kind);
   };
 
   const startImport = async () => {
@@ -252,9 +261,9 @@ export default function SettingsScreen({ navigation }: Props) {
           ) : (
             <Row icon="cloud" label="Connect Google Drive" detail="Stored in a hidden app folder only Kestrel can see." onPress={connect} />
           )}
-          {account && <Row icon="upload-cloud" label="Back up to Drive" onPress={() => setPending('drive-backup')} />}
+          {account && <Row icon="upload-cloud" label="Back up to Drive" onPress={() => startExport('drive-backup')} />}
           {account && <Row icon="download-cloud" label="Restore from Drive" onPress={() => setPending('drive-restore')} />}
-          <Row icon="share" label="Export backup file" detail="Save or send an encrypted .kvault file." onPress={() => setPending('file-export')} />
+          <Row icon="share" label="Export backup file" detail="Save or send an encrypted .kvault file." onPress={() => startExport('file-export')} />
           <Row icon="file-plus" label="Restore from file" onPress={startImport} />
         </Section>
 
