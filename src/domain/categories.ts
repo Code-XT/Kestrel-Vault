@@ -62,7 +62,7 @@ export const CATEGORIES: Record<Category, CategoryDef> = {
     shape: 'card',
     sensitivePhotos: false,
     supportsBarcode: false,
-    ocr: false,
+    ocr: true,
     titlePlaceholder: 'e.g. Joint checking',
     fields: [
       { label: 'Account holder', kind: 'name', role: 'holder' },
@@ -82,7 +82,7 @@ export const CATEGORIES: Record<Category, CategoryDef> = {
     shape: 'card',
     sensitivePhotos: false,
     supportsBarcode: false,
-    ocr: false,
+    ocr: true,
     titlePlaceholder: "e.g. Passport, Driver's licence",
     fields: [
       { label: 'Full name', kind: 'name', role: 'holder' },
@@ -102,7 +102,7 @@ export const CATEGORIES: Record<Category, CategoryDef> = {
     shape: 'card',
     sensitivePhotos: false,
     supportsBarcode: true,
-    ocr: false,
+    ocr: true,
     titlePlaceholder: 'e.g. Gym, Coffee rewards',
     fields: [
       { label: 'Member', kind: 'name', role: 'holder' },
@@ -120,7 +120,7 @@ export const CATEGORIES: Record<Category, CategoryDef> = {
     shape: 'card',
     sensitivePhotos: false,
     supportsBarcode: false,
-    ocr: false,
+    ocr: true,
     titlePlaceholder: 'e.g. Health insurance',
     fields: [
       { label: 'Insured', kind: 'name', role: 'holder' },
