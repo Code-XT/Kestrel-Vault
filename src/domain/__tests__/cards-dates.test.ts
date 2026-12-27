@@ -1,6 +1,6 @@
 import { detectNetwork, luhnValid } from '../cards';
 import { eventStatus, expiryStatus, parseCardExpiry, parseDateTime, relativeDay } from '../dates';
-import { extractCardDetails } from '../ocrParse';
+import { extractCardDetails, extractDocumentDetails } from '../ocrParse';
 
 describe('detectNetwork', () => {
   it.each([
@@ -79,5 +79,67 @@ describe('extractCardDetails', () => {
 
   it('ignores digit runs that fail Luhn', () => {
     expect(extractCardDetails('CALL 1800 123 456 7890').number).toBeUndefined();
+  });
+});
+
+describe('extractDocumentDetails', () => {
+  it('delegates payment_card to extractCardDetails', () => {
+    const text = '4111 1111 1111 1111\nVALID THRU 08/29\nJANE Q DOE';
+    expect(extractDocumentDetails(text, 'payment_card')).toEqual(extractCardDetails(text));
+  });
+
+  it('extracts IBAN, account number, and holder for bank_account', () => {
+    const text = [
+      'JOINT CHECKING',
+      'ACCOUNT HOLDER: ALEX SMITH',
+      'ACCOUNT NO: 1234 5678 90',
+      'GB82 WEST 1234 5698 7654 32',
+    ].join('\n');
+    expect(extractDocumentDetails(text, 'bank_account')).toEqual({
+      iban: 'GB82WEST12345698765432',
+      number: '1234567890',
+      holder: 'ALEX SMITH',
+    });
+  });
+
+  it('rejects IBAN with bad checksum', () => {
+    expect(extractDocumentDetails('GB82 WEST 1234 5698 7654 33', 'bank_account').iban).toBeUndefined();
+  });
+
+  it('extracts labeled number, ISO expiryDate, and holder for identity', () => {
+    const text = [
+      'DRIVER LICENCE',
+      'FULL NAME',
+      'MARIA ELENA GOMEZ',
+      'DL NO: AB123456',
+      'EXPIRES: 15/06/2030',
+    ].join('\n');
+    expect(extractDocumentDetails(text, 'identity')).toEqual({
+      holder: 'MARIA ELENA GOMEZ',
+      number: 'AB123456',
+      expiryDate: '2030-06-15',
+    });
+  });
+
+  it('extracts labeled policy number and expiry for insurance', () => {
+    const text = [
+      'HEALTH INSURANCE CARD',
+      'INSURED: SAM TAYLOR',
+      'POLICY NO: POL-998877',
+      'VALID UNTIL: 2028-12-31',
+    ].join('\n');
+    expect(extractDocumentDetails(text, 'insurance')).toEqual({
+      holder: 'SAM TAYLOR',
+      number: 'POL-998877',
+      expiryDate: '2028-12-31',
+    });
+  });
+
+  it('extracts labeled member number for membership', () => {
+    const text = ['LOYALTY REWARDS', 'MEMBER NO: M-445566', 'CHRIS LEE'].join('\n');
+    expect(extractDocumentDetails(text, 'membership')).toEqual({
+      holder: 'CHRIS LEE',
+      number: 'M-445566',
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -22,11 +22,19 @@ export function useCardSize(portrait: boolean, widthProp?: number) {
   return { width, height: portrait ? width * CARD_ASPECT : width / CARD_ASPECT };
 }
 
+function fitSize(natAspect: number, maxW: number, maxH: number) {
+  if (maxW / maxH > natAspect) {
+    return { width: maxH * natAspect, height: maxH };
+  }
+  return { width: maxW, height: maxW / natAspect };
+}
+
 const SPRING = { damping: 18, stiffness: 140, mass: 0.9 };
 
 /**
  * The card as you'd hold it: the real front and back photos, swipe sideways
- * (or tap) to turn it over. Without a back photo the reverse side shows
+ * to turn it over, tap to open it enlarged in a popup frame (rotated into
+ * landscape for landscape images). Without a back photo the reverse side shows
  * `backFallback` (the drawn card with its details).
  *
  * `hidden` blurs and dims the photos (payment cards until revealed); they are
@@ -60,6 +68,7 @@ export function FlipCard({
     if (hidden) setViewer(false);
   }
   const canFlip = !!back || !!backFallback;
+  const canView = !hidden && (!showingBack || !!back || !!backFallback);
 
   const settle = (target: number) => {
     'worklet';
@@ -87,20 +96,13 @@ export function FlipCard({
     });
 
   const tap = Gesture.Tap()
-    .enabled(canFlip)
+    .enabled(canView)
     .maxDuration(250)
     .onEnd((_e, ok) => {
-      if (ok) settle(Math.round(rot.value / 180) * 180 + 180);
+      if (ok) scheduleOnRN(setViewer, true);
     });
 
-  const hold = Gesture.LongPress()
-    .enabled(!hidden)
-    .minDuration(400)
-    .onStart(() => {
-      scheduleOnRN(setViewer, true);
-    });
-
-  const gesture = Gesture.Exclusive(pan, hold, tap);
+  const gesture = Gesture.Exclusive(pan, tap);
 
   // Each face is visible only while it points at the viewer; opacity switching is
   // reliable on both platforms where backfaceVisibility isn't.
@@ -112,6 +114,14 @@ export function FlipCard({
     return { transform: [{ scale: interpolate(n, [0, 90, 180], [1, 0.94, 1]) }] };
   });
 
+  const hint = canFlip
+    ? canView
+      ? 'Swipe sideways to turn the card over. Tap to view enlarged.'
+      : 'Swipe sideways to turn the card over.'
+    : canView
+      ? 'Tap to view enlarged.'
+      : undefined;
+
   return (
     <View style={{ alignItems: 'center', gap: space.sm }}>
       <GestureDetector gesture={gesture}>
@@ -120,7 +130,7 @@ export function FlipCard({
           accessible
           accessibilityRole="image"
           accessibilityLabel={showingBack ? 'Back of card' : 'Front of card'}
-          accessibilityHint={canFlip ? 'Swipe sideways or tap to turn the card over. Long press to view full screen.' : 'Long press to view full screen.'}
+          accessibilityHint={hint}
         >
           <Animated.View style={[StyleSheet.absoluteFill, frontStyle]}>
             <PhotoFace id={front} hidden={hidden} />
@@ -133,17 +143,23 @@ export function FlipCard({
         </Animated.View>
       </GestureDetector>
 
-      {canFlip && (
+      {canFlip ? (
         <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={[styles.dot, !showingBack && styles.dotOn]} />
           <View style={[styles.dot, showingBack && styles.dotOn]} />
-          <Text style={[type.caption, { marginLeft: space.xs }]}>{showingBack ? 'Back' : 'Front'} · swipe to flip</Text>
+          <Text style={[type.caption, { marginLeft: space.xs }]}>
+            {showingBack ? 'Back' : 'Front'} · swipe to flip{canView ? ' · tap to enlarge' : ''}
+          </Text>
         </View>
-      )}
+      ) : canView ? (
+        <Text style={type.caption}>Tap to enlarge</Text>
+      ) : null}
 
       <PhotoViewer
         id={showingBack ? back : front}
-        visible={viewer && !hidden && (!showingBack || !!back)}
+        portrait={portrait}
+        fallback={showingBack && !back ? backFallback : undefined}
+        visible={viewer && canView}
         onClose={() => setViewer(false)}
       />
     </View>
@@ -184,14 +200,80 @@ function PhotoFace({ id, hidden }: { id: string; hidden: boolean }) {
   );
 }
 
-function PhotoViewer({ id, visible, onClose }: { id?: string; visible: boolean; onClose: () => void }) {
+function PhotoViewer({
+  id,
+  portrait,
+  fallback,
+  visible,
+  onClose,
+}: {
+  id?: string;
+  portrait: boolean;
+  fallback?: ReactNode;
+  visible: boolean;
+  onClose: () => void;
+}) {
   const { uri } = useImage(id, visible);
   const insets = useSafeAreaInsets();
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const baseSize = useCardSize(portrait);
+  const [dims, setDims] = useState<{ id: string; w: number; h: number } | null>(null);
+
+  const hasPhotoDims = !!id && dims?.id === id;
+  const isLandscape = hasPhotoDims ? dims.w > dims.h : !portrait;
+  const natAspect = hasPhotoDims ? dims.w / dims.h : portrait ? 1 / CARD_ASPECT : CARD_ASPECT;
+
+  const sidePad = space.lg;
+  const topPad = Math.max(insets.top, space.md) + 52;
+  const bottomPad = Math.max(insets.bottom, space.md) + 52;
+  const availW = Math.max(120, screenW - insets.left - insets.right - sidePad * 2);
+  const availH = Math.max(120, screenH - topPad - bottomPad);
+
+  // Landscape images rotate 90° clockwise inside the portrait screen so they
+  // fill the long axis while remaining inside a framed popup.
+  const frame = isLandscape ? fitSize(natAspect, availH, availW) : fitSize(natAspect, availW, availH);
+  const fallbackScale = frame.width / baseSize.width;
+
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.viewer}>
-        {uri && <Image source={{ uri }} style={styles.full} resizeMode="contain" />}
-        <View style={[styles.close, { top: insets.top + space.md }]}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.viewerBackdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close enlarged card"
+        />
+        <View style={[styles.viewerCenter, { paddingTop: topPad, paddingBottom: bottomPad }]} pointerEvents="box-none">
+          <View
+            style={[
+              styles.popupFrame,
+              shadow.card,
+              { width: frame.width, height: frame.height },
+              isLandscape && styles.rotatedFrame,
+            ]}
+          >
+            {id ? (
+              uri ? (
+                <Image
+                  source={{ uri }}
+                  style={StyleSheet.absoluteFill}
+                  resizeMode="contain"
+                  onLoad={(e) => {
+                    const { width: w, height: h } = e.nativeEvent.source ?? {};
+                    if (w > 0 && h > 0) setDims({ id, w, h });
+                  }}
+                />
+              ) : (
+                <ActivityIndicator color={colors.textDim} />
+              )
+            ) : fallback ? (
+              <View style={{ width: baseSize.width, height: baseSize.height, transform: [{ scale: fallbackScale }] }}>
+                {fallback}
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <View style={[styles.close, { top: Math.max(insets.top, space.md) + space.xs, right: insets.right + space.lg }]}>
           <IconButton icon="x" label="Close" onPress={onClose} />
         </View>
       </View>
@@ -222,7 +304,26 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lineStrong },
   dotOn: { backgroundColor: colors.accent },
-  viewer: { flex: 1, backgroundColor: '#000', justifyContent: 'center' },
-  full: { width: '100%', height: '80%' },
-  close: { position: 'absolute', right: space.lg },
+  viewerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.84)',
+  },
+  viewerCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  popupFrame: {
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+    backgroundColor: colors.raised,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rotatedFrame: {
+    transform: [{ rotate: '90deg' }],
+  },
+  close: { position: 'absolute' },
 });

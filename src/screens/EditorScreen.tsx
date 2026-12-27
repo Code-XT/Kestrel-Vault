@@ -179,10 +179,21 @@ export default function EditorScreen({ route, navigation }: Props) {
 
       let filled = 0;
       if (side === 'front' && def.ocr) {
-        const ocr = await recogniseCard(normalised).catch(() => null);
+        const ocr = await recogniseCard(normalised, draftRef.current.category).catch(() => null);
         if (ocr) {
           const fields = draftRef.current.fields.map((f) => {
-            const v = f.role === 'number' ? ocr.number : f.role === 'expiry' ? ocr.expiry : f.role === 'holder' ? ocr.holder : undefined;
+            const v =
+              f.role === 'number'
+                ? ocr.number
+                : f.kind === 'iban'
+                  ? ocr.iban
+                  : f.role === 'expiry'
+                    ? f.kind === 'date'
+                      ? ocr.expiryDate
+                      : ocr.expiry
+                    : f.role === 'holder'
+                      ? ocr.holder
+                      : undefined;
             if (!v || f.value.trim()) return f;
             filled++;
             return { ...f, value: v };
@@ -201,7 +212,7 @@ export default function EditorScreen({ route, navigation }: Props) {
       freshImages.current.push(id);
       dropIfFresh(draftRef.current.images[side]);
       update((d) => ({ images: { ...d.images, [side]: id } }));
-      if (filled > 0) toast(`Filled ${filled} field${filled === 1 ? '' : 's'} from the scan — check them`, 'zap');
+      if (filled > 0) toast(`Filled ${filled} field${filled === 1 ? '' : 's'} from the image — check them`, 'zap');
     } finally {
       // Never leave a plaintext capture behind, whatever happened above.
       deleteFileQuietly(original);
@@ -253,16 +264,21 @@ export default function EditorScreen({ route, navigation }: Props) {
   };
 
   /**
-   * Library path. `quality: 1` makes the picker hand the file over untouched: its
-   * own re-compression step fails on Android for some content URIs, and we
-   * re-encode in normaliseImage anyway. No forced crop: library images are
-   * usually screenshots or already-framed photos.
+   * Library path. `quality: 1` avoids re-compression issues on Android content
+   * URIs (normaliseImage re-encodes anyway). On Android, `allowsEditing` opens a
+   * free-form rectangular cropper; iOS's built-in picker forces a square crop so
+   * it stays off there.
    */
   const pickFromLibrary = async (side: 'front' | 'back') => {
     let picked: ImagePicker.ImagePickerResult;
     try {
       picked = await suspend(() =>
-        ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images', quality: 1, allowsEditing: false, exif: false })
+        ImagePicker.launchImageLibraryAsync({
+          mediaTypes: 'images',
+          quality: 1,
+          allowsEditing: Platform.OS === 'android',
+          exif: false,
+        })
       );
     } catch (e) {
       notify('Couldn’t open your photos', e instanceof Error ? e.message : 'Please try again.', 'image');
@@ -382,7 +398,7 @@ export default function EditorScreen({ route, navigation }: Props) {
                   imageId={draft.images.front}
                   busy={busyPhoto === 'front'}
                   portrait={portrait}
-                  hint={def.ocr ? 'Scan to auto-fill' : undefined}
+                  hint={def.ocr ? 'Scan or pick to auto-fill' : undefined}
                   onCamera={() => scanSide('front')}
                   onLibrary={() => pickSide('front')}
                   onRemove={() => removePhoto('front')}
@@ -418,7 +434,7 @@ export default function EditorScreen({ route, navigation }: Props) {
               )}
               <Text style={type.caption}>
                 {def.shape === 'card'
-                  ? 'Scan finds the card’s edges and straightens it; drag any corner to adjust. Scanning the front also offers the back.'
+                  ? 'Scan auto-crops and straightens the card (on Android it also includes a gallery picker). Library lets you crop on Android and still runs text recognition on empty fields.'
                   : 'Scan a paper pass, or pick a screenshot from your library.'}
               </Text>
               <View style={styles.optionCard}>
