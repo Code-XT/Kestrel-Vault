@@ -53,12 +53,15 @@ export const FieldEditor = React.memo(function FieldEditor({
   field,
   placeholder,
   custom,
+  dragHandle,
   onChange,
   onRemove,
 }: {
   field: VaultField;
   placeholder?: string;
   custom?: boolean;
+  /** Rendered before the label (the list's reorder grip). */
+  dragHandle?: React.ReactNode;
   onChange: (next: VaultField) => void;
   onRemove?: () => void;
 }) {
@@ -75,6 +78,7 @@ export const FieldEditor = React.memo(function FieldEditor({
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
+        {dragHandle}
         {custom ? (
           <TextInput
             value={field.label}

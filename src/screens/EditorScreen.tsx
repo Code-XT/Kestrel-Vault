@@ -5,8 +5,8 @@ import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DocumentScanner, { ScanDocumentResponseStatus } from 'react-native-document-scanner-plugin';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { categoryDef, CATEGORY_LIST, photosHidden, type CategoryDef } from '@/domain/categories';
-import { CUSTOM_FIELD_KINDS, fieldFromTemplate, KINDS, newCustomField } from '@/domain/fields';
+import { categoryDef, CATEGORY_LIST, photosHidden } from '@/domain/categories';
+import { CUSTOM_FIELD_KINDS, KINDS, matchTemplates, newCustomField, seedFields } from '@/domain/fields';
 import { summarize } from '@/domain/summary';
 import type { BarcodeFormat, Category, DraftItem, FieldKind, Orientation, VaultField, VaultItem } from '@/domain/types';
 import { recogniseCard } from '@/services/ocr';
@@ -19,6 +19,7 @@ import { CardFace } from '@/components/CardFace';
 import { FlipCard } from '@/components/FlipCard';
 import { TicketView } from '@/components/TicketView';
 import { FieldEditor, validateField } from '@/components/FieldEditor';
+import { FieldList } from '@/components/FieldList';
 import { ScannerModal } from '@/components/ScannerModal';
 import { BARCODE_FORMAT_LABEL, BarcodeView, canRender } from '@/components/BarcodeView';
 import { Header } from '@/components/ui/Header';
@@ -36,22 +37,6 @@ import type { RootStackParamList } from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Editor'>;
 
-/** Template fields first (in template order, filled from the item where present), then custom ones. */
-function seedFields(def: CategoryDef, existing: VaultField[] = []): VaultField[] {
-  const used = new Set<string>();
-  const out: VaultField[] = def.fields.map((t) => {
-    const match = existing.find(
-      (f) => !used.has(f.id) && ((t.role && f.role === t.role) || f.label.toLowerCase() === t.label.toLowerCase())
-    );
-    if (match) {
-      used.add(match.id);
-      return { ...match, role: t.role ?? match.role };
-    }
-    return fieldFromTemplate(t);
-  });
-  return [...out, ...existing.filter((f) => !used.has(f.id))];
-}
-
 function draftFrom(item: VaultItem | undefined, category: Category): DraftItem {
   const def = categoryDef(item?.category ?? category);
   if (item) return { ...item, fields: seedFields(def, item.fields), images: { ...item.images } };
@@ -60,9 +45,6 @@ function draftFrom(item: VaultItem | undefined, category: Category): DraftItem {
 
 /** ISO/IEC 7810 ID-1, the size of bank cards and most ID cards. */
 const CARD_ASPECT = 1.586;
-
-const TEMPLATE_IDS = (def: CategoryDef, fields: VaultField[]) =>
-  new Set(fields.slice(0, def.fields.length).map((f) => f.id));
 
 export default function EditorScreen({ route, navigation }: Props) {
   const existing = useVault((s) => (route.params.id ? s.items[route.params.id] : undefined));
@@ -103,7 +85,8 @@ export default function EditorScreen({ route, navigation }: Props) {
     deleteImage(id);
     freshImages.current = freshImages.current.filter((x) => x !== id);
   };
-  const templateIds = useMemo(() => TEMPLATE_IDS(def, draft.fields), [def, draft.fields]);
+  /** Field id → template index, so reordering never turns a template field into a custom one. */
+  const matched = useMemo(() => matchTemplates(def, draft.fields), [def, draft.fields]);
 
   const update = useCallback((patch: Partial<DraftItem> | ((d: DraftItem) => Partial<DraftItem>)) => {
     dirty.current = true;
@@ -493,21 +476,27 @@ export default function EditorScreen({ route, navigation }: Props) {
               <Button label="Add field" icon="plus" variant="ghost" onPress={() => setKindPicker(true)} style={styles.inlineBtn} />
             </View>
             {draft.fields.length === 0 && <Text style={type.small}>No fields yet. Add whatever you need to keep.</Text>}
-            {draft.fields.map((f) => {
-              const isTemplate = templateIds.has(f.id);
-              const t = isTemplate ? def.fields.find((x) => x.label === f.label || (x.role && x.role === f.role)) : undefined;
-              return (
-                <FieldEditor
-                  key={f.id}
-                  field={f}
-                  custom={!isTemplate}
-                  placeholder={t?.placeholder}
-                  onChange={(next) => setField(f.id, next)}
-                  onRemove={isTemplate ? undefined : () => update((d) => ({ fields: d.fields.filter((x) => x.id !== f.id) }))}
-                />
-              );
-            })}
-            <Text style={type.caption}>Empty fields aren’t saved. “Masked” values stay hidden until you reveal them.</Text>
+            <FieldList
+              fields={draft.fields}
+              onReorder={(fields) => update({ fields })}
+              renderRow={(f, handle) => {
+                const template = matched.get(f.id);
+                const isTemplate = template !== undefined;
+                return (
+                  <FieldEditor
+                    field={f}
+                    custom={!isTemplate}
+                    dragHandle={handle}
+                    placeholder={isTemplate ? def.fields[template].placeholder : undefined}
+                    onChange={(next) => setField(f.id, next)}
+                    onRemove={isTemplate ? undefined : () => update((d) => ({ fields: d.fields.filter((x) => x.id !== f.id) }))}
+                  />
+                );
+              }}
+            />
+            <Text style={type.caption}>
+              Empty fields aren’t saved. “Masked” values stay hidden until you reveal them. Long-press a field to move it.
+            </Text>
           </View>
 
           {/* ---------- barcode */}
