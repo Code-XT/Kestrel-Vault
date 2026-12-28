@@ -6,6 +6,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useShallow } from 'zustand/react/shallow';
 import { categoryDef, CATEGORY_LIST, GROUPS } from '@/domain/categories';
+import { sortCards } from '@/domain/order';
 import { matchesQuery, type ItemSummary } from '@/domain/summary';
 import type { Category, CategoryGroup, VaultItem } from '@/domain/types';
 import { useVault } from '@/store/vaultStore';
@@ -27,7 +28,7 @@ type Filter = 'all' | CategoryGroup | 'starred';
 
 type Row =
   | { kind: 'header'; key: string; title: string }
-  | { kind: 'stack'; key: string; ids: string[] }
+  | { kind: 'stack'; key: string; group: CategoryGroup; ids: string[] }
   | { kind: 'item'; key: string; id: string; first: boolean; last: boolean };
 
 const FILTERS: { key: Filter; label: string }[] = [
@@ -56,6 +57,7 @@ export default function HomeScreen({ navigation }: Props) {
     useShallow((s) => ({ items: s.items, summaries: s.summaries, order: s.order }))
   );
   const unreadable = useVault((s) => s.unreadable);
+  const reorderCards = useVault((s) => s.reorderCards);
   const notice = useSession((s) => s.notice);
   const dismissNotice = useSession((s) => s.dismissNotice);
   const lock = useSession((s) => s.lock);
@@ -95,11 +97,12 @@ export default function HomeScreen({ navigation }: Props) {
 
     const out: Row[] = [];
     /** A titled group: card-shaped items as a wallet stack, the rest as one grouped list. */
-    const pushGroup = (key: string, title: string, list: VaultItem[], allowStack: boolean) => {
+    const pushGroup = (key: string, title: string, list: VaultItem[], allowStack: boolean, group?: CategoryGroup) => {
       if (!list.length) return;
       out.push({ kind: 'header', key: `h-${key}`, title });
-      const cards = allowStack ? list.filter((i) => categoryDef(i.category).shape === 'card') : [];
-      if (cards.length) out.push({ kind: 'stack', key: `st-${key}`, ids: cards.map((i) => i.id) });
+      const cards =
+        allowStack && group ? sortCards(list.filter((i) => categoryDef(i.category).shape === 'card')) : [];
+      if (cards.length && group) out.push({ kind: 'stack', key: `st-${key}`, group, ids: cards.map((i) => i.id) });
       const rest = cards.length ? list.filter((i) => categoryDef(i.category).shape !== 'card') : list;
       rest.forEach((it, i) =>
         out.push({ kind: 'item', key: `${key}-${it.id}`, id: it.id, first: i === 0, last: i === rest.length - 1 })
@@ -115,7 +118,7 @@ export default function HomeScreen({ navigation }: Props) {
       let group = visible.filter((i) => categoryDef(i.category).group === g.key);
       if (filter === 'all') group = group.filter((i) => !i.favorite);
       if (g.key === 'tickets') group = group.sort((x, y) => ticketSort(summaries[x.id], summaries[y.id]));
-      pushGroup(g.key, g.label, group, true);
+      pushGroup(g.key, g.label, group, true, g.key);
     }
     return out;
   }, [items, order, summaries, deferredQuery, filter]);
@@ -276,6 +279,7 @@ export default function HomeScreen({ navigation }: Props) {
               summaries={summaries}
               onOpen={open}
               onLongPress={quickActions}
+              onReorder={(ids) => reorderCards(row.group, ids)}
             />
           ) : (
             <VaultRow
