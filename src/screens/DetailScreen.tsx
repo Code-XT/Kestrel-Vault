@@ -40,7 +40,7 @@ export default function DetailScreen({ route, navigation }: Props) {
   if (!item || !summary) return <View style={styles.container} />;
 
   const def = categoryDef(item.category);
-  const hasSensitive = item.fields.some((f) => f.sensitive);
+  const hasSensitive = item.fields.some((f) => f.sensitive && f.value.trim() !== '');
   // Cards with a front photo are shown as the real card (see FlipCard), so their
   // photos don't repeat further down.
   const photoCard = def.shape === 'card' ? item.images.front : undefined;
@@ -99,7 +99,8 @@ export default function DetailScreen({ route, navigation }: Props) {
             ) : (
               <CardFace item={item} summary={summary} revealed={face.revealed} />
             )}
-            {(hasSensitive || (photoCard && hidePhotos)) && (
+            {/* Only when the item's photos are sensitive; masked values have their own toggle per row. */}
+            {hidePhotos && (photoCard || hasSensitive) && (
               <Button
                 variant="ghost"
                 icon={face.revealed ? 'eye-off' : 'eye'}
