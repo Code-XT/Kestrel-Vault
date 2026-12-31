@@ -1,26 +1,27 @@
 /**
- * Item colours. Each is a two-stop gradient tuned so white text stays above
- * WCAG AA on both stops, plus a tint for small icon tiles on dark surfaces.
+ * Item colours: flat, printed card stock. `ink` is the text colour that stays
+ * above WCAG AA on `base`; `deep` is a second pass of the same ink, used for
+ * bands and printed artwork (never behind small text on its own).
  */
 export interface Swatch {
   key: string;
   label: string;
-  from: string;
-  to: string;
-  tint: string;
+  base: string;
+  deep: string;
+  ink: string;
 }
 
 export const SWATCHES: Swatch[] = [
-  { key: 'midnight', label: 'Midnight', from: '#2A3A6B', to: '#121A33', tint: '#8DB6FF' },
-  { key: 'graphite', label: 'Graphite', from: '#3B3F4A', to: '#16181D', tint: '#B7BDCB' },
-  { key: 'slate', label: 'Slate', from: '#36506A', to: '#16222F', tint: '#9CC3E6' },
-  { key: 'sky', label: 'Sky', from: '#1F6FB2', to: '#0D2F52', tint: '#7CC4FF' },
-  { key: 'teal', label: 'Teal', from: '#127A73', to: '#08332F', tint: '#5FD9CB' },
-  { key: 'forest', label: 'Forest', from: '#2D6A45', to: '#0F2A1B', tint: '#7FD9A1' },
-  { key: 'amber', label: 'Amber', from: '#9A6416', to: '#3D2508', tint: '#F6C36B' },
-  { key: 'ember', label: 'Ember', from: '#A8452A', to: '#40160B', tint: '#FF9C7A' },
-  { key: 'rose', label: 'Rose', from: '#9C3460', to: '#3A1024', tint: '#FF8DB9' },
-  { key: 'violet', label: 'Violet', from: '#6744B8', to: '#25164A', tint: '#B9A0FF' },
+  { key: 'midnight', label: 'Midnight', base: '#17235C', deep: '#0C143B', ink: '#FFFFFF' },
+  { key: 'graphite', label: 'Graphite', base: '#363A45', deep: '#22252D', ink: '#FFFFFF' },
+  { key: 'slate', label: 'Slate', base: '#45617F', deep: '#334A63', ink: '#FFFFFF' },
+  { key: 'sky', label: 'Sky', base: '#0B6CBF', deep: '#07508F', ink: '#FFFFFF' },
+  { key: 'teal', label: 'Teal', base: '#00746B', deep: '#00544E', ink: '#FFFFFF' },
+  { key: 'forest', label: 'Forest', base: '#17643B', deep: '#0D4527', ink: '#FFFFFF' },
+  { key: 'amber', label: 'Amber', base: '#FFB81F', deep: '#F09A00', ink: '#2B1A00' },
+  { key: 'ember', label: 'Ember', base: '#C93A17', deep: '#9E2A0D', ink: '#FFFFFF' },
+  { key: 'rose', label: 'Rose', base: '#CB2C66', deep: '#A01C4C', ink: '#FFFFFF' },
+  { key: 'violet', label: 'Violet', base: '#6539DB', deep: '#4A24AD', ink: '#FFFFFF' },
 ];
 
 const BY_KEY = Object.fromEntries(SWATCHES.map((s) => [s.key, s]));

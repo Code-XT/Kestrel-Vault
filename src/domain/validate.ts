@@ -95,6 +95,9 @@ export function cleanVaultItem(raw: unknown): VaultItem | null {
   if (raw.favorite === true) item.favorite = true;
   if (raw.orientation === 'portrait' || raw.orientation === 'landscape') item.orientation = raw.orientation;
   if (typeof raw.hidePhotos === 'boolean') item.hidePhotos = raw.hidePhotos;
+  if (typeof raw.sortOrder === 'number' && Number.isFinite(raw.sortOrder) && raw.sortOrder >= 0) {
+    item.sortOrder = raw.sortOrder;
+  }
   const barcode = cleanBarcode(raw.barcode);
   if (barcode) item.barcode = barcode;
   return item;

@@ -1,4 +1,4 @@
-import type { FieldTemplate } from './categories';
+import type { CategoryDef, FieldTemplate } from './categories';
 import { newId } from './ids';
 import type { FieldKind, VaultField } from './types';
 
@@ -47,6 +47,70 @@ export function fieldFromTemplate(t: FieldTemplate): VaultField {
 
 export function newCustomField(kind: FieldKind = 'text', label = ''): VaultField {
   return { id: newId('f_'), label, value: '', kind, sensitive: KINDS[kind].sensitive };
+}
+
+// ---------------------------------------------------------------- template matching
+
+/**
+ * Pairs saved fields with the category template they came from, one template
+ * to one field. Roles are matched first (so a renamed template field still
+ * claims its template), then labels for the rest. Fields that match nothing
+ * are the user's own.
+ *
+ * Returns field id → template index in `def.fields`.
+ */
+export function matchTemplates(def: CategoryDef, fields: VaultField[]): Map<string, number> {
+  const takenFields = new Set<string>();
+  const takenTemplates = new Set<number>();
+  const out = new Map<string, number>();
+  const pair = (index: number, test: (f: VaultField) => boolean) => {
+    if (takenTemplates.has(index)) return;
+    const f = fields.find((f) => !takenFields.has(f.id) && test(f));
+    if (!f) return;
+    takenFields.add(f.id);
+    takenTemplates.add(index);
+    out.set(f.id, index);
+  };
+  def.fields.forEach((t, index) => {
+    if (t.role) pair(index, (f) => f.role === t.role);
+  });
+  def.fields.forEach((t, index) => {
+    pair(index, (f) => f.label.toLowerCase() === t.label.toLowerCase());
+  });
+  return out;
+}
+
+/**
+ * The editor's field list. Saved fields keep the order the user arranged them
+ * in; the item's own custom fields stay where they are too. Template fields it
+ * doesn't have yet are added behind the template they follow.
+ */
+export function seedFields(def: CategoryDef, existing: VaultField[] = []): VaultField[] {
+  if (existing.length === 0) return def.fields.map(fieldFromTemplate);
+  const matched = matchTemplates(def, existing);
+  const out: VaultField[] = [];
+  const slots: number[] = []; // template index of each entry, -1 for custom
+  for (const f of existing) {
+    const index = matched.get(f.id);
+    out.push(index === undefined ? f : { ...f, role: def.fields[index].role ?? f.role });
+    slots.push(index ?? -1);
+  }
+  def.fields.forEach((t, index) => {
+    if (slots.includes(index)) return;
+    // After the closest preceding template (or before the first later one, else at the end).
+    let at = -1;
+    for (let i = slots.length - 1; i >= 0; i--) {
+      if (slots[i] >= 0 && slots[i] < index) {
+        at = i + 1;
+        break;
+      }
+    }
+    if (at < 0) at = slots.findIndex((s) => s > index);
+    if (at < 0) at = out.length;
+    out.splice(at, 0, fieldFromTemplate(t));
+    slots.splice(at, 0, index);
+  });
+  return out;
 }
 
 const digitsOnly = (v: string) => v.replace(/\D/g, '');

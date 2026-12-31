@@ -1,9 +1,10 @@
 import { ActivityIndicator, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, radii, space } from '@/theme/theme';
+import { type Colors, font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { Tap } from './Tap';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'inverse' | 'ghostInverse';
 
 interface Props {
   label: string;
@@ -17,15 +18,29 @@ interface Props {
   accessibilityHint?: string;
 }
 
-const FG: Record<Variant, string> = {
+const labelColors = (colors: Colors): Record<Variant, string> => ({
   primary: colors.accentInk,
   secondary: colors.text,
-  ghost: colors.accent,
+  ghost: colors.link,
   danger: colors.danger,
-};
+  inverse: colors.paperInk,
+  ghostInverse: colors.accentInk,
+});
 
-export function Button({ label, onPress, icon, variant = 'primary', size = 'md', loading, disabled, style, accessibilityHint }: Props) {
-  const fg = FG[variant];
+export function Button({
+  label,
+  onPress,
+  icon,
+  variant = 'primary',
+  size = 'md',
+  loading,
+  disabled,
+  style,
+  accessibilityHint,
+}: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const fg = labelColors(colors)[variant];
   return (
     <Tap
       onPress={onPress}
@@ -48,20 +63,25 @@ export function Button({ label, onPress, icon, variant = 'primary', size = 'md',
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 46,
-    paddingHorizontal: space.lg,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lg: { minHeight: 54, paddingHorizontal: space.xl, borderRadius: radii.lg - 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { fontSize: 15.5, fontWeight: '600', letterSpacing: -0.15 },
-  labelLg: { fontSize: 16.5 },
-  primary: { backgroundColor: colors.accent },
-  secondary: { backgroundColor: colors.raised },
-  ghost: { backgroundColor: 'transparent' },
-  danger: { backgroundColor: colors.dangerSoft },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    base: {
+      minHeight: 48,
+      paddingHorizontal: space.lg,
+      borderRadius: radii.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    lg: { minHeight: 56, paddingHorizontal: space.xl },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    label: { fontSize: 16, fontFamily: font.bold, letterSpacing: -0.15 },
+    labelLg: { fontSize: 18 },
+    primary: { backgroundColor: colors.accent },
+    secondary: { backgroundColor: colors.raised },
+    ghost: { backgroundColor: 'transparent' },
+    danger: { backgroundColor: colors.dangerSoft },
+    // On cobalt or on a coloured ticket.
+    inverse: { backgroundColor: colors.paper },
+    ghostInverse: { backgroundColor: 'transparent' },
+  }),
+);

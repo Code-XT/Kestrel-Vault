@@ -9,7 +9,11 @@ import { migrateLegacyVaultIfNeeded } from '@/services/migration';
 import { hasHiddenContent } from '@/domain/categories';
 import { useVault } from './vaultStore';
 
+export type AppearanceChoice = 'system' | 'light' | 'dark';
+
 export interface Settings {
+  /** Light, dark, or whatever the phone is set to. */
+  appearance: AppearanceChoice;
   /** Lock after this many seconds in the background. 0 = immediately. */
   autoLockSeconds: number;
   /** FLAG_SECURE on Android / screen-capture protection on iOS, plus app-switcher cover. */
@@ -26,6 +30,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  appearance: 'system',
   autoLockSeconds: 30,
   blockScreenshots: true,
   revealRequiresAuth: false,

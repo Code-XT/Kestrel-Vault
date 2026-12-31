@@ -103,6 +103,12 @@ export interface VaultItem {
   orientation?: Orientation;
   /** Blur photos until revealed. Absent = category default (see photosHidden). */
   hidePhotos?: boolean;
+  /**
+   * Manual position within its home-screen card stack (lower comes first).
+   * Absent = unarranged, so the card sits above the manually ordered ones
+   * until the user drags it.
+   */
+  sortOrder?: number;
   barcode?: VaultBarcode;
 }
 

@@ -9,7 +9,9 @@ An encrypted wallet for payment cards, bank details, ID documents, loyalty cards
 - **Items look like the real thing.** Cards render as a card face with the network detected from the number, a chip, the holder name and expiry. Tickets render as a boarding-pass style stub with the route (`SFO → LIS`), date, time and seat.
 - **Scan to fill in.** On-device OCR (ML Kit) reads the card number, expiry and holder from a photo. The card number has to pass the Luhn check, so random digit runs aren't picked up.
 - **Barcodes.** Scan QR, PDF417, Aztec, Code 128, EAN and more with the camera, or type the code in. A full-screen *Present* mode turns brightness up and keeps the screen awake at the gate or till.
-- **Up next and expiry.** Upcoming tickets appear in a strip at the top of the home screen with a countdown. Cards and IDs that are expiring or expired get a badge.
+- **A wallet, not a list.** Cards, IDs and tickets stand in pockets you can pull them out of. Tap a pocket to see it as a list. Each kind of card has its own printed design.
+- **Light and dark.** Follows the phone, or pick one in Settings. Barcodes stay black on white either way, so scanners can read them.
+- **Up next and expiry.** The next ticket sits on top of the wallet; today's and tomorrow's show the gate, seat and a one-tap code. Cards and IDs that are expiring or expired are flagged.
 - **Fast search** across names, routes, venues, booking refs and a card's last 4 digits. Masked values are never searchable.
 - **Star, filter and group** your items: Cards / IDs / Tickets / Starred.
 - **Encrypted backups** to Google Drive (hidden app folder) or to a `.kvault` file you can share anywhere. Photos are included. Restoring merges with what's on the phone and never deletes anything.
@@ -60,6 +62,6 @@ src/
                Drive/file transport, biometrics, clipboard, OCR, migration
   store/       sessionStore (lock state, settings), vaultStore (decrypted items + summaries)
   hooks/       auto-lock & privacy, reveal timers, lazy image decryption
-  components/  CardFace, TicketView, BarcodeView, FieldRow/FieldEditor, … and ui/ kit
+  components/  Wallet (pockets), CardFace, CardArt, TicketView, TicketStub, BarcodeView, FieldRow/FieldEditor, … and ui/ kit
   screens/     Lock, Home, Detail, Editor, Present, Settings
 ```

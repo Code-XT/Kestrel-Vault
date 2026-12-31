@@ -1,13 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { categoryDef } from '@/domain/categories';
-import { formatDate, formatTime, relativeDay } from '@/domain/dates';
 import type { ItemSummary } from '@/domain/summary';
 import type { Category } from '@/domain/types';
-import { swatch } from '@/theme/palette';
-import { colors, radii, space, type } from '@/theme/theme';
+import { radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { MiniCard } from './CardFace';
 import { Badge, CategoryTile } from './ui/primitives';
 import { Tap } from './ui/Tap';
@@ -37,6 +35,8 @@ export const VaultRow = React.memo(function VaultRow({
   onPress,
   onLongPress,
 }: RowProps) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const def = categoryDef(category);
   const past = summary.event === 'past';
   return (
@@ -60,83 +60,50 @@ export const VaultRow = React.memo(function VaultRow({
           <Text style={[type.bodyStrong, styles.title]} numberOfLines={1}>
             {summary.title}
           </Text>
-          {favorite && <Feather name="star" size={12} color={colors.warning} />}
+          {favorite && <Feather name="star" size={13} color={colors.warning} />}
+          {summary.badge && (
+            <View style={styles.badge}>
+              <Badge text={summary.badge.text} tone={summary.badge.tone} />
+            </View>
+          )}
         </View>
         <Text style={type.small} numberOfLines={1}>
           {summary.line || def.label}
         </Text>
       </View>
-      {summary.badge && <Badge text={summary.badge.text} tone={summary.badge.tone} />}
       {!last && <View style={styles.divider} />}
     </Tap>
   );
 });
 
-/** Horizontal "Up next" pass for upcoming tickets. */
-export const UpNextCard = React.memo(function UpNextCard({
-  summary,
-  category,
-  color,
-  onPress,
-}: {
-  summary: ItemSummary;
-  category: Category;
-  color?: string;
-  onPress: (id: string) => void;
-}) {
-  const def = categoryDef(category);
-  const s = swatch(color ?? def.color);
-  const headline = summary.from && summary.to ? `${summary.from} → ${summary.to}` : summary.title;
-  return (
-    <Tap onPress={() => onPress(summary.id)} accessibilityLabel={`${summary.title}, ${summary.badge?.text ?? ''}`}>
-      <LinearGradient colors={[s.from, s.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.upnext}>
-        <View style={styles.upnextTop}>
-          <MaterialCommunityIcons name={def.icon as never} size={16} color="rgba(255,255,255,0.9)" />
-          <Text style={styles.upnextBadge}>{summary.badge?.text ?? (summary.when ? relativeDay(summary.when) : '')}</Text>
-        </View>
-        <Text style={styles.upnextTitle} numberOfLines={1}>
-          {headline}
-        </Text>
-        <Text style={styles.upnextMeta} numberOfLines={1}>
-          {summary.when
-            ? `${formatDate(summary.when)}${summary.whenHasTime ? `, ${formatTime(summary.when)}` : ''}`
-            : (summary.venue ?? '')}
-          {summary.seat ? `, seat ${summary.seat}` : ''}
-        </Text>
-      </LinearGradient>
-    </Tap>
-  );
-});
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    minHeight: 66,
-    backgroundColor: colors.surface,
-  },
-  first: { borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
-  last: { borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg },
-  // Inset under the text, like a native grouped list.
-  divider: {
-    position: 'absolute',
-    left: space.lg + 46 + space.md,
-    right: 0,
-    bottom: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.lineStrong,
-  },
-  past: { opacity: 0.5 },
-  tileWrap: { width: 46, alignItems: 'center' },
-  body: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { flexShrink: 1 },
-  upnext: { width: 240, height: 118, borderRadius: radii.lg, padding: space.lg, justifyContent: 'space-between' },
-  upnextTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  upnextBadge: { color: '#fff', fontSize: 12.5, fontWeight: '700' },
-  upnextTitle: { color: '#fff', fontSize: 21, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  upnextMeta: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5, fontWeight: '500' },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.md,
+      minHeight: 72,
+      backgroundColor: colors.surface,
+    },
+    first: { borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
+    last: { borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg },
+    // Inset under the text, like a native grouped list.
+    divider: {
+      position: 'absolute',
+      left: space.lg + 48 + space.md,
+      right: 0,
+      bottom: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.lineStrong,
+    },
+    past: { opacity: 0.65 },
+    tileWrap: { width: 48, alignItems: 'center' },
+    body: { flex: 1, gap: 1 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    title: { flexShrink: 1 },
+    // On the title's line, so the line below keeps its full width for the last 4 digits.
+    badge: { marginLeft: 'auto', flexShrink: 0 },
+  }),
+);

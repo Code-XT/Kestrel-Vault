@@ -12,6 +12,7 @@
     "prebuild": "expo prebuild"
   },
   "dependencies": {
+    "@expo-google-fonts/atkinson-hyperlegible-next": "^0.4.1",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-google-signin/google-signin": "^16.1.4",
     "@react-native-ml-kit/text-recognition": "^2.0.0",
@@ -32,7 +33,6 @@
     "expo-image-manipulator": "~57.0.23",
     "expo-image-picker": "~57.0.22",
     "expo-keep-awake": "~57.0.2",
-    "expo-linear-gradient": "~57.0.2",
     "expo-local-authentication": "~57.0.3",
     "expo-screen-capture": "~57.0.4",
     "expo-secure-store": "~57.0.4",

@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useImage } from '@/hooks/useImage';
 import { useReveal } from '@/hooks/useReveal';
-import { colors, radii, space, type } from '@/theme/theme';
+import { radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { IconButton } from './ui/primitives';
 import { PrivacyShield } from './ui/PrivacyShield';
 import { Tap } from './ui/Tap';
@@ -25,6 +26,8 @@ export function SecurePhoto({
   sensitive: boolean;
   portrait?: boolean;
 }) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const { revealed, reveal } = useReveal(`Show ${label.toLowerCase()} photo`);
   const visible = !sensitive || revealed;
   const { uri, loading } = useImage(id, visible);
@@ -65,20 +68,22 @@ export function SecurePhoto({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { flex: 1, gap: 6 },
-  thumb: {
-    borderRadius: radii.md,
-    backgroundColor: colors.raised,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-  },
-  locked: { alignItems: 'center', gap: 6 },
-  label: { paddingHorizontal: 2 },
-  viewer: { flex: 1, backgroundColor: '#000', justifyContent: 'center' },
-  full: { width: '100%', height: '80%' },
-  close: { position: 'absolute', right: space.lg },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    wrap: { flex: 1, gap: 6 },
+    thumb: {
+      borderRadius: radii.md,
+      backgroundColor: colors.raised,
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.line,
+    },
+    locked: { alignItems: 'center', gap: 6 },
+    label: { paddingHorizontal: 2 },
+    viewer: { flex: 1, backgroundColor: '#000', justifyContent: 'center' },
+    full: { width: '100%', height: '80%' },
+    close: { position: 'absolute', right: space.lg },
+  }),
+);

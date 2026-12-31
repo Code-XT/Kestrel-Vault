@@ -4,7 +4,9 @@ import { deleteImage, sweepOrphanImages } from '@/services/images';
 import { summarize, type ItemSummary } from '@/domain/summary';
 import { newId } from '@/domain/ids';
 import { normaliseForStorage } from '@/domain/fields';
-import type { DraftItem, VaultItem } from '@/domain/types';
+import { categoryDef } from '@/domain/categories';
+import { assignCardOrder } from '@/domain/order';
+import type { CategoryGroup, DraftItem, VaultItem } from '@/domain/types';
 
 /**
  * Decrypted items for the current session. Populated on unlock, emptied on
@@ -25,6 +27,8 @@ interface VaultState {
   save: (draft: DraftItem) => Promise<VaultItem>;
   remove: (id: string) => Promise<void>;
   toggleFavorite: (id: string) => Promise<void>;
+  /** Save a new card order for one home-screen stack (ids in visible stack order). */
+  reorderCards: (group: CategoryGroup, orderedIds: string[]) => Promise<void>;
   /** Bulk upsert (restore). */
   putMany: (items: VaultItem[]) => Promise<void>;
   /** Re-derive summaries (relative dates go stale across midnight). */
@@ -136,6 +140,28 @@ export const useVault = create<VaultState>((set, get) => ({
     const next = { ...item, favorite: !item.favorite };
     await storage.saveItem(next);
     set((s) => ({ items: { ...s.items, [id]: next }, summaries: { ...s.summaries, [id]: summarize(next) } }));
+  },
+
+  reorderCards: async (group, orderedIds) => {
+    const groupCards = Object.values(get().items).filter((it) => {
+      const def = categoryDef(it.category);
+      return def.group === group && def.shape === 'card';
+    });
+    if (groupCards.length < 2) return;
+    const positions = assignCardOrder(groupCards, orderedIds);
+    const updates: VaultItem[] = [];
+    const items = { ...get().items };
+    for (const card of groupCards) {
+      const sortOrder = positions.get(card.id);
+      if (sortOrder === undefined || sortOrder === card.sortOrder) continue;
+      // Arranging isn't an edit to the card itself: leave updatedAt alone.
+      const next = { ...card, sortOrder };
+      items[card.id] = next;
+      updates.push(next);
+    }
+    if (!updates.length) return;
+    set({ items });
+    await storage.saveItems(updates);
   },
 
   putMany: async (incoming) => {

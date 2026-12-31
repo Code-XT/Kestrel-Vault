@@ -40,4 +40,12 @@ describe('cleanVaultItem', () => {
     expect(out?.images).toEqual({ front: undefined, back: 'img_2' });
     expect(out?.barcode).toBeUndefined();
   });
+
+  it('keeps a valid card position and drops invalid ones', () => {
+    expect(cleanVaultItem({ ...good, sortOrder: 0 })?.sortOrder).toBe(0);
+    expect(cleanVaultItem({ ...good, sortOrder: 4 })?.sortOrder).toBe(4);
+    expect(cleanVaultItem({ ...good, sortOrder: -1 })?.sortOrder).toBeUndefined();
+    expect(cleanVaultItem({ ...good, sortOrder: Infinity })?.sortOrder).toBeUndefined();
+    expect(cleanVaultItem({ ...good, sortOrder: '2' })?.sortOrder).toBeUndefined();
+  });
 });

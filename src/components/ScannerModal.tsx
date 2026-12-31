@@ -4,11 +4,24 @@ import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import type { BarcodeFormat, VaultBarcode } from '@/domain/types';
-import { colors, radii, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { Button } from './ui/Button';
 import { IconButton } from './ui/primitives';
 
-const TYPES: BarcodeType[] = ['qr', 'pdf417', 'aztec', 'datamatrix', 'code128', 'code39', 'ean13', 'ean8', 'upc_a', 'itf14', 'codabar'];
+const TYPES: BarcodeType[] = [
+  'qr',
+  'pdf417',
+  'aztec',
+  'datamatrix',
+  'code128',
+  'code39',
+  'ean13',
+  'ean8',
+  'upc_a',
+  'itf14',
+  'codabar',
+];
 
 function toFormat(t: string): BarcodeFormat {
   const k = t.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -41,6 +54,8 @@ export function ScannerModal({
   onClose: () => void;
   onScanned: (b: VaultBarcode) => void;
 }) {
+  const { type } = useTheme();
+  const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const insets = useSafeAreaInsets();
   const done = useRef(false);
@@ -91,17 +106,19 @@ export function ScannerModal({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
-  permission: { flex: 1, justifyContent: 'center', padding: space.xxl, gap: space.lg, backgroundColor: colors.bg },
-  overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: space.xl },
-  frame: {
-    width: '72%',
-    aspectRatio: 1,
-    borderRadius: radii.xl,
-    borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.9)',
-  },
-  hint: { color: '#fff', fontSize: 15, fontWeight: '600', textShadowColor: '#000', textShadowRadius: 6 },
-  close: { position: 'absolute', right: space.lg },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: '#000' },
+    permission: { flex: 1, justifyContent: 'center', padding: space.xxl, gap: space.lg, backgroundColor: colors.bg },
+    overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: space.xl },
+    frame: {
+      width: '72%',
+      aspectRatio: 1,
+      borderRadius: radii.xl,
+      borderWidth: 3,
+      borderColor: 'rgba(255,255,255,0.9)',
+    },
+    hint: { color: '#fff', fontSize: 15, fontFamily: font.semibold, textShadowColor: '#000', textShadowRadius: 6 },
+    close: { position: 'absolute', right: space.lg },
+  }),
+);

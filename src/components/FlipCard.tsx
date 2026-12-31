@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import { useImage } from '@/hooks/useImage';
-import { colors, radii, shadow, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { IconButton } from './ui/primitives';
 import { PrivacyShield } from './ui/PrivacyShield';
 
@@ -47,6 +48,7 @@ export function FlipCard({
   hidden,
   backFallback,
   width: widthProp,
+  onAccent = false,
 }: {
   front: string;
   back?: string;
@@ -54,7 +56,11 @@ export function FlipCard({
   hidden: boolean;
   backFallback?: ReactNode;
   width?: number;
+  /** Lying on cobalt: captions switch to light ink. */
+  onAccent?: boolean;
 }) {
+  const { type } = useTheme();
+  const styles = useStyles();
   const { width, height } = useCardSize(portrait, widthProp);
   const rot = useSharedValue(0);
   const start = useSharedValue(0);
@@ -145,14 +151,26 @@ export function FlipCard({
 
       {canFlip ? (
         <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={[styles.dot, !showingBack && styles.dotOn]} />
-          <View style={[styles.dot, showingBack && styles.dotOn]} />
-          <Text style={[type.caption, { marginLeft: space.xs }]}>
-            {showingBack ? 'Back' : 'Front'} · swipe to flip{canView ? ' · tap to enlarge' : ''}
+          <View
+            style={[
+              styles.dot,
+              onAccent && styles.dotLight,
+              !showingBack && (onAccent ? styles.dotLightOn : styles.dotOn),
+            ]}
+          />
+          <View
+            style={[
+              styles.dot,
+              onAccent && styles.dotLight,
+              showingBack && (onAccent ? styles.dotLightOn : styles.dotOn),
+            ]}
+          />
+          <Text style={[type.caption, { marginLeft: space.xs }, onAccent && styles.captionLight]}>
+            {showingBack ? 'Back' : 'Front'}. Swipe to flip{canView ? ', tap to enlarge' : ''}
           </Text>
         </View>
       ) : canView ? (
-        <Text style={type.caption}>Tap to enlarge</Text>
+        <Text style={[type.caption, onAccent && styles.captionLight]}>Tap to enlarge</Text>
       ) : null}
 
       <PhotoViewer
@@ -180,6 +198,8 @@ function tick() {
 }
 
 function PhotoFace({ id, hidden }: { id: string; hidden: boolean }) {
+  const { colors, shadow } = useTheme();
+  const styles = useStyles();
   const { uri, loading } = useImage(id);
   return (
     <View style={[styles.face, shadow.card]}>
@@ -213,6 +233,8 @@ function PhotoViewer({
   visible: boolean;
   onClose: () => void;
 }) {
+  const { colors, shadow } = useTheme();
+  const styles = useStyles();
   const { uri } = useImage(id, visible);
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
@@ -273,7 +295,9 @@ function PhotoViewer({
             ) : null}
           </View>
         </View>
-        <View style={[styles.close, { top: Math.max(insets.top, space.md) + space.xs, right: insets.right + space.lg }]}>
+        <View
+          style={[styles.close, { top: Math.max(insets.top, space.md) + space.xs, right: insets.right + space.lg }]}
+        >
           <IconButton icon="x" label="Close" onPress={onClose} />
         </View>
       </View>
@@ -282,48 +306,53 @@ function PhotoViewer({
   );
 }
 
-const styles = StyleSheet.create({
-  face: {
-    flex: 1,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.lineStrong,
-  },
-  veil: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(8,9,12,0.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  veilText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  dots: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lineStrong },
-  dotOn: { backgroundColor: colors.accent },
-  viewerBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.84)',
-  },
-  viewerCenter: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  popupFrame: {
-    borderRadius: radii.xl,
-    overflow: 'hidden',
-    backgroundColor: colors.raised,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rotatedFrame: {
-    transform: [{ rotate: '90deg' }],
-  },
-  close: { position: 'absolute' },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    face: {
+      flex: 1,
+      borderRadius: radii.lg,
+      overflow: 'hidden',
+      backgroundColor: colors.raised,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.lineStrong,
+    },
+    veil: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: 'rgba(8,9,12,0.55)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    veilText: { color: '#fff', fontSize: 13, fontFamily: font.semibold },
+    dots: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lineStrong },
+    dotOn: { backgroundColor: colors.accent },
+    dotLight: { backgroundColor: colors.lining },
+    dotLightOn: { backgroundColor: colors.accentInk },
+    captionLight: { color: colors.onAccentDim },
+    viewerBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.84)',
+    },
+    viewerCenter: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    popupFrame: {
+      borderRadius: radii.xl,
+      overflow: 'hidden',
+      backgroundColor: colors.raised,
+      borderWidth: 1,
+      borderColor: colors.lineStrong,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    rotatedFrame: {
+      transform: [{ rotate: '90deg' }],
+    },
+    close: { position: 'absolute' },
+  }),
+);

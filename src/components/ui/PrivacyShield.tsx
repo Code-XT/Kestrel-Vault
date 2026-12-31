@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { create } from 'zustand';
-import { colors } from '@/theme/theme';
+import { WalletMark } from '@/components/Wallet';
+import { themed, useTheme } from '@/theme/useTheme';
 
 /**
  * What the app switcher snapshot shows instead of the vault. Native modals
@@ -13,22 +13,26 @@ export const usePrivacyShield = create<{ obscured: boolean }>(() => ({ obscured:
 export const setObscured = (obscured: boolean) => usePrivacyShield.setState({ obscured });
 
 export function PrivacyShield() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const obscured = usePrivacyShield((s) => s.obscured);
   if (!obscured) return null;
   return (
     <View style={styles.shield} pointerEvents="none">
-      <MaterialCommunityIcons name="shield-lock-outline" size={48} color={colors.textDim} />
+      <WalletMark size={84} color={colors.accentInk} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  shield: {
-    ...StyleSheet.absoluteFill,
-    zIndex: 1000,
-    elevation: 1000,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    shield: {
+      ...StyleSheet.absoluteFill,
+      zIndex: 1000,
+      elevation: 1000,
+      backgroundColor: colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+);

@@ -29,13 +29,16 @@ import {
 import { relativeDay } from '@/domain/dates';
 import { useSession } from '@/store/sessionStore';
 import { useVault } from '@/store/vaultStore';
-import { colors, space, type } from '@/theme/theme';
+import { space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 type Pending = 'drive-backup' | 'drive-restore' | 'file-export' | 'file-import';
 
 function Control({ label, detail, children }: { label: string; detail?: string; children: ReactNode }) {
+  const { type } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.control}>
       <Text style={type.body}>{label}</Text>
@@ -61,6 +64,7 @@ function errorMessage(e: unknown) {
 }
 
 export default function SettingsScreen({ navigation }: Props) {
+  const styles = useStyles();
   const caps = useSession((s) => s.caps);
   const settings = useSession((s) => s.settings);
   const updateSettings = useSession((s) => s.updateSettings);
@@ -81,7 +85,10 @@ export default function SettingsScreen({ navigation }: Props) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!account) restoreGoogleSession().then(setAccount).catch(() => {});
+    if (!account)
+      restoreGoogleSession()
+        .then(setAccount)
+        .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -189,6 +196,20 @@ export default function SettingsScreen({ navigation }: Props) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <Header title="Settings" onBack={navigation.goBack} />
       <ScrollView contentContainerStyle={styles.scroll}>
+        <Section title="Appearance">
+          <Control label="Theme">
+            <Segmented
+              options={[
+                { value: 'system', label: 'System' },
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+              ]}
+              value={settings.appearance}
+              onChange={(appearance) => updateSettings({ appearance })}
+            />
+          </Control>
+        </Section>
+
         <Section title="Security">
           <Row icon="shield" label="Unlock with" value={methodLabel(caps.method)} />
           <Control label="Auto-lock" detail="Lock the vault after leaving the app for…">
@@ -233,7 +254,10 @@ export default function SettingsScreen({ navigation }: Props) {
               onChange={(v) => updateSettings({ autoHideSeconds: v })}
             />
           </Control>
-          <Control label="Clear copied secrets after" detail="Only masked values are cleared, and only if they’re still on the clipboard.">
+          <Control
+            label="Clear copied secrets after"
+            detail="Only masked values are cleared, and only if they’re still on the clipboard."
+          >
             <Segmented
               options={[
                 { value: 20, label: '20 s' },
@@ -257,13 +281,32 @@ export default function SettingsScreen({ navigation }: Props) {
             value={settings.lastBackupAt ? relativeDay(new Date(settings.lastBackupAt)) : 'Never'}
           />
           {account ? (
-            <Row icon="cloud" label="Google Drive" detail={account.email} value="Disconnect" onPress={disconnect} chevron={false} />
+            <Row
+              icon="cloud"
+              label="Google Drive"
+              detail={account.email}
+              value="Disconnect"
+              onPress={disconnect}
+              chevron={false}
+            />
           ) : (
-            <Row icon="cloud" label="Connect Google Drive" detail="Stored in a hidden app folder only Kestrel can see." onPress={connect} />
+            <Row
+              icon="cloud"
+              label="Connect Google Drive"
+              detail="Stored in a hidden app folder only Kestrel can see."
+              onPress={connect}
+            />
           )}
           {account && <Row icon="upload-cloud" label="Back up to Drive" onPress={() => startExport('drive-backup')} />}
-          {account && <Row icon="download-cloud" label="Restore from Drive" onPress={() => setPending('drive-restore')} />}
-          <Row icon="share" label="Export backup file" detail="Save or send an encrypted .kvault file." onPress={() => startExport('file-export')} />
+          {account && (
+            <Row icon="download-cloud" label="Restore from Drive" onPress={() => setPending('drive-restore')} />
+          )}
+          <Row
+            icon="share"
+            label="Export backup file"
+            detail="Save or send an encrypted .kvault file."
+            onPress={() => startExport('file-export')}
+          />
           <Row icon="file-plus" label="Restore from file" onPress={startImport} />
         </Section>
 
@@ -274,7 +317,13 @@ export default function SettingsScreen({ navigation }: Props) {
         </Section>
 
         <Section title="Danger zone">
-          <Row icon="trash-2" label="Erase vault" detail="Delete everything on this device." destructive onPress={erase} />
+          <Row
+            icon="trash-2"
+            label="Erase vault"
+            detail="Delete everything on this device."
+            destructive
+            onPress={erase}
+          />
         </Section>
       </ScrollView>
 
@@ -293,8 +342,10 @@ export default function SettingsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  scroll: { paddingHorizontal: space.xl, paddingBottom: space.xxxl },
-  control: { paddingHorizontal: space.lg, paddingVertical: space.md },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.bg },
+    scroll: { paddingHorizontal: space.xl, paddingBottom: space.xxxl },
+    control: { paddingHorizontal: space.lg, paddingVertical: space.md },
+  }),
+);
