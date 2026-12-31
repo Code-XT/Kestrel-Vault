@@ -25,7 +25,7 @@ export function Sheet({
         <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
           <View style={styles.grabber} />
-          {title && <Text style={[type.title, styles.title]}>{title}</Text>}
+          {title && <Text style={[type.title, subtitle ? styles.title : styles.titleAlone]}>{title}</Text>}
           {subtitle && <Text style={[type.small, styles.subtitle]}>{subtitle}</Text>}
           {children}
         </View>
@@ -42,8 +42,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.lineStrong,
     paddingHorizontal: space.xl,
     paddingTop: space.sm,
     maxHeight: '92%',
@@ -57,5 +55,6 @@ const styles = StyleSheet.create({
     marginBottom: space.lg,
   },
   title: { marginBottom: space.xs },
+  titleAlone: { marginBottom: space.lg },
   subtitle: { marginBottom: space.lg, lineHeight: 19 },
 });

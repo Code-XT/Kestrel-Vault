@@ -1,6 +1,6 @@
 import React, { forwardRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, radii, space, type } from '@/theme/theme';
+import { colors, font, radii, space, type } from '@/theme/theme';
 
 interface Props extends TextInputProps {
   label?: string;
@@ -24,7 +24,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
           placeholderTextColor={colors.textMute}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
-          keyboardAppearance="dark"
+          keyboardAppearance="light"
           accessibilityLabel={label}
           {...rest}
           onFocus={(e) => {
@@ -50,9 +50,9 @@ const styles = StyleSheet.create({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.sunken,
+    backgroundColor: colors.surface,
     borderRadius: radii.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.line,
     paddingRight: space.xs,
   },
@@ -61,7 +61,8 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     color: colors.text,
-    fontSize: 16,
+    fontFamily: font.regular,
+    fontSize: 17,
     paddingHorizontal: space.md,
     paddingVertical: 12,
     minHeight: 48,

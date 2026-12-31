@@ -27,7 +27,7 @@ export const FieldRow = React.memo(function FieldRow({ field }: { field: VaultFi
     if (field.sensitive && !(await confirmSensitive(`Copy ${field.label}`))) return;
     await copyText(field.value, { sensitive: field.sensitive, clearAfterMs: clearSeconds * 1000 });
     toast(
-      field.sensitive && clearSeconds > 0 ? `${field.label} copied · clears in ${clearSeconds}s` : `${field.label} copied`,
+      field.sensitive && clearSeconds > 0 ? `${field.label} copied, clears in ${clearSeconds}s` : `${field.label} copied`,
       'copy'
     );
   }, [field, clearSeconds, confirmSensitive]);
@@ -79,11 +79,11 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingLeft: space.lg,
     paddingRight: space.sm,
-    minHeight: 64,
+    minHeight: 68,
   },
-  text: { flex: 1, gap: 4 },
+  text: { flex: 1, gap: 2 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  value: { fontSize: 17 },
+  value: { fontSize: 19 },
   masked: { color: colors.textDim, letterSpacing: 2 },
   actions: { flexDirection: 'row', alignItems: 'center' },
 });

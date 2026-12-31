@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import Barcode from 'react-native-barcode-svg';
 import type { BarcodeFormat, VaultBarcode } from '@/domain/types';
-import { type } from '@/theme/theme';
+import { font, type } from '@/theme/theme';
 
 /** JsBarcode format names for the 1D symbologies we can render. */
 const LINEAR: Partial<Record<BarcodeFormat, string>> = {
@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   value: { ...type.mono, color: '#111', fontSize: 13, textAlign: 'center' },
-  unsupported: { color: '#333', fontSize: 13, textAlign: 'center', maxWidth: 220, lineHeight: 18 },
+  unsupported: { color: '#333', fontFamily: font.regular, fontSize: 14, textAlign: 'center', maxWidth: 220, lineHeight: 18 },
 });

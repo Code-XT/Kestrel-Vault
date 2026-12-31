@@ -4,7 +4,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { create } from 'zustand';
-import { colors, radii, shadow, space } from '@/theme/theme';
+import { colors, font, radii, shadow, space } from '@/theme/theme';
 
 interface ToastState {
   message: string | null;
@@ -41,12 +41,12 @@ export function ToastHost() {
       key={key}
       entering={FadeInDown.duration(180)}
       exiting={FadeOutDown.duration(160)}
-      style={[styles.toast, shadow.float, { bottom: insets.bottom + space.xl }]}
+      style={[styles.toast, shadow.float, { bottom: insets.bottom + 92 }]}
       pointerEvents="none"
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
     >
-      <Feather name={icon} size={15} color={colors.success} />
+      <Feather name={icon} size={16} color={colors.mint} />
       <Text style={styles.text} numberOfLines={2}>
         {message}
       </Text>
@@ -62,12 +62,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    backgroundColor: colors.raised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.lineStrong,
+    backgroundColor: colors.text,
     paddingVertical: 11,
     paddingHorizontal: space.lg,
     borderRadius: radii.pill,
   },
-  text: { color: colors.text, fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  text: { color: colors.surface, fontSize: 14, fontFamily: font.semibold, flexShrink: 1 },
 });

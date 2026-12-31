@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, hitSlop, radii } from '@/theme/theme';
+import { colors, font, hitSlop, radii } from '@/theme/theme';
 import { swatch } from '@/theme/palette';
 import { Tap } from './Tap';
 
@@ -18,11 +18,18 @@ export function IconButton({
   icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
   label: string;
-  tone?: 'default' | 'accent' | 'danger' | 'bare';
+  tone?: 'default' | 'accent' | 'danger' | 'bare' | 'onAccent' | 'onAccentActive';
   size?: number;
   disabled?: boolean;
 }) {
-  const fg = tone === 'accent' ? colors.accent : tone === 'danger' ? colors.danger : colors.text;
+  const fg =
+    tone === 'accent' || tone === 'onAccentActive'
+      ? colors.accent
+      : tone === 'danger'
+        ? colors.danger
+        : tone === 'onAccent'
+          ? colors.accentInk
+          : colors.text;
   return (
     <Tap
       onPress={onPress}
@@ -31,7 +38,9 @@ export function IconButton({
       hitSlop={hitSlop}
       style={[
         { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' },
-        tone !== 'bare' && { backgroundColor: colors.raised },
+        tone !== 'bare' && {
+          backgroundColor: tone === 'onAccent' ? colors.lining : tone === 'onAccentActive' ? colors.surface : colors.raised,
+        },
       ]}
     >
       <Feather name={icon} size={Math.round(size * 0.45)} color={fg} />
@@ -44,11 +53,11 @@ export function IconButton({
 export type Tone = 'neutral' | 'accent' | 'warning' | 'danger' | 'success';
 
 const TONE: Record<Tone, { fg: string; bg: string }> = {
-  neutral: { fg: colors.textDim, bg: 'rgba(255,255,255,0.06)' },
+  neutral: { fg: colors.textDim, bg: colors.raised },
   accent: { fg: colors.accent, bg: colors.accentSoft },
   warning: { fg: colors.warning, bg: colors.warningSoft },
   danger: { fg: colors.danger, bg: colors.dangerSoft },
-  success: { fg: colors.success, bg: 'rgba(76,195,138,0.13)' },
+  success: { fg: colors.success, bg: colors.successSoft },
 };
 
 export function Badge({ text, tone = 'neutral', icon }: { text: string; tone?: Tone; icon?: keyof typeof Feather.glyphMap }) {
@@ -137,12 +146,12 @@ export function CategoryTile({ icon, color, size = 44 }: { icon: string; color?:
         width: size,
         height: size,
         borderRadius: size * 0.3,
-        backgroundColor: `${s.tint}1F`,
+        backgroundColor: s.base,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <MaterialCommunityIcons name={icon as never} size={size * 0.5} color={s.tint} />
+      <MaterialCommunityIcons name={icon as never} size={size * 0.5} color={s.ink} />
     </View>
   );
 }
@@ -167,31 +176,31 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignSelf: 'flex-start',
   },
-  badgeText: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  badgeText: { fontSize: 12, fontFamily: font.semibold, fontVariant: ['tabular-nums'] },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 34,
-    paddingHorizontal: 15,
+    height: 40,
+    paddingHorizontal: 17,
     borderRadius: radii.pill,
     backgroundColor: colors.surface,
   },
   chipActive: { backgroundColor: colors.accent },
-  chipText: { color: colors.textDim, fontSize: 14, fontWeight: '600', letterSpacing: -0.1 },
+  chipText: { color: colors.text, fontSize: 15, fontFamily: font.semibold, letterSpacing: -0.1 },
   chipTextActive: { color: colors.accentInk },
-  chipCount: { color: colors.textMute, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  chipCount: { color: colors.textMute, fontSize: 12, fontFamily: font.bold, fontVariant: ['tabular-nums'] },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: colors.sunken,
-    borderRadius: radii.sm,
+    backgroundColor: colors.raised,
+    borderRadius: radii.md,
     padding: 3,
     gap: 3,
   },
-  segment: { flex: 1, height: 32, borderRadius: radii.sm - 2, alignItems: 'center', justifyContent: 'center' },
-  segmentActive: { backgroundColor: colors.raised },
-  segmentText: { color: colors.textMute, fontSize: 13, fontWeight: '600' },
-  segmentTextActive: { color: colors.text },
+  segment: { flex: 1, height: 38, borderRadius: radii.md - 3, alignItems: 'center', justifyContent: 'center' },
+  segmentActive: { backgroundColor: colors.surface },
+  segmentText: { color: colors.textDim, fontSize: 14.5, fontFamily: font.semibold },
+  segmentTextActive: { color: colors.accent },
   surface: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,

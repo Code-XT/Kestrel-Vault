@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { create } from 'zustand';
+import { WalletMark } from '@/components/Wallet';
 import { colors } from '@/theme/theme';
 
 /**
@@ -17,7 +17,7 @@ export function PrivacyShield() {
   if (!obscured) return null;
   return (
     <View style={styles.shield} pointerEvents="none">
-      <MaterialCommunityIcons name="shield-lock-outline" size={48} color={colors.textDim} />
+      <WalletMark size={84} color={colors.accentInk} />
     </View>
   );
 }
@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     zIndex: 1000,
     elevation: 1000,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },

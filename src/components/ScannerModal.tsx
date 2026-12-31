@@ -4,7 +4,7 @@ import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import type { BarcodeFormat, VaultBarcode } from '@/domain/types';
-import { colors, radii, space, type } from '@/theme/theme';
+import { colors, font, radii, space, type } from '@/theme/theme';
 import { Button } from './ui/Button';
 import { IconButton } from './ui/primitives';
 
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: 'rgba(255,255,255,0.9)',
   },
-  hint: { color: '#fff', fontSize: 15, fontWeight: '600', textShadowColor: '#000', textShadowRadius: 6 },
+  hint: { color: '#fff', fontSize: 15, fontFamily: font.semibold, textShadowColor: '#000', textShadowRadius: 6 },
   close: { position: 'absolute', right: space.lg },
 });

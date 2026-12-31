@@ -5,7 +5,7 @@ import { luhnValid } from '@/domain/cards';
 import { formatDate, formatTime, hasTime, parseCardExpiry, parseDateTime } from '@/domain/dates';
 import { displayValue, formatInput, KINDS } from '@/domain/fields';
 import type { VaultField } from '@/domain/types';
-import { colors, radii, space, type } from '@/theme/theme';
+import { colors, font, radii, space, type } from '@/theme/theme';
 import { IconButton } from './ui/primitives';
 import { Tap } from './ui/Tap';
 import { DatePickerSheet, type PickerKind } from './DatePickerSheet';
@@ -87,7 +87,7 @@ export const FieldEditor = React.memo(function FieldEditor({
             placeholderTextColor={colors.textMute}
             style={[type.overline, styles.labelInput]}
             autoCapitalize="words"
-            keyboardAppearance="dark"
+            keyboardAppearance="light"
             accessibilityLabel="Field name"
           />
         ) : (
@@ -159,7 +159,7 @@ export const FieldEditor = React.memo(function FieldEditor({
             autoComplete="off"
             importantForAutofill={field.sensitive ? 'no' : 'auto'}
             textContentType="none"
-            keyboardAppearance="dark"
+            keyboardAppearance="light"
             selectionColor={colors.accent}
             accessibilityLabel={field.label}
             style={[styles.input, kind.mono && type.mono]}
@@ -210,20 +210,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
   },
   pillOn: { backgroundColor: colors.accentSoft },
-  pillText: { fontSize: 11, fontWeight: '700', color: colors.textMute },
+  pillText: { fontSize: 11, fontFamily: font.bold, color: colors.textMute },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.sunken,
+    backgroundColor: colors.surface,
     borderRadius: radii.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.line,
     paddingRight: space.xs,
   },
   input: {
     flex: 1,
     color: colors.text,
-    fontSize: 16,
+    fontFamily: font.regular,
+    fontSize: 17,
     paddingHorizontal: space.md,
     paddingVertical: 12,
     minHeight: 48,

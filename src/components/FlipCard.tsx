@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import { useImage } from '@/hooks/useImage';
-import { colors, radii, shadow, space, type } from '@/theme/theme';
+import { colors, font, radii, shadow, space, type } from '@/theme/theme';
 import { IconButton } from './ui/primitives';
 import { PrivacyShield } from './ui/PrivacyShield';
 
@@ -47,6 +47,7 @@ export function FlipCard({
   hidden,
   backFallback,
   width: widthProp,
+  onAccent = false,
 }: {
   front: string;
   back?: string;
@@ -54,6 +55,8 @@ export function FlipCard({
   hidden: boolean;
   backFallback?: ReactNode;
   width?: number;
+  /** Lying on cobalt: captions switch to light ink. */
+  onAccent?: boolean;
 }) {
   const { width, height } = useCardSize(portrait, widthProp);
   const rot = useSharedValue(0);
@@ -145,14 +148,14 @@ export function FlipCard({
 
       {canFlip ? (
         <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={[styles.dot, !showingBack && styles.dotOn]} />
-          <View style={[styles.dot, showingBack && styles.dotOn]} />
-          <Text style={[type.caption, { marginLeft: space.xs }]}>
-            {showingBack ? 'Back' : 'Front'} · swipe to flip{canView ? ' · tap to enlarge' : ''}
+          <View style={[styles.dot, onAccent && styles.dotLight, !showingBack && (onAccent ? styles.dotLightOn : styles.dotOn)]} />
+          <View style={[styles.dot, onAccent && styles.dotLight, showingBack && (onAccent ? styles.dotLightOn : styles.dotOn)]} />
+          <Text style={[type.caption, { marginLeft: space.xs }, onAccent && styles.captionLight]}>
+            {showingBack ? 'Back' : 'Front'}. Swipe to flip{canView ? ', tap to enlarge' : ''}
           </Text>
         </View>
       ) : canView ? (
-        <Text style={type.caption}>Tap to enlarge</Text>
+        <Text style={[type.caption, onAccent && styles.captionLight]}>Tap to enlarge</Text>
       ) : null}
 
       <PhotoViewer
@@ -300,10 +303,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  veilText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  veilText: { color: '#fff', fontSize: 13, fontFamily: font.semibold },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lineStrong },
   dotOn: { backgroundColor: colors.accent },
+  dotLight: { backgroundColor: colors.lining },
+  dotLightOn: { backgroundColor: colors.accentInk },
+  captionLight: { color: colors.onAccentDim },
   viewerBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.84)',

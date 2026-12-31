@@ -20,7 +20,7 @@ export function Section({
     <View style={styles.section}>
       {(title || right) && (
         <View style={styles.titleRow}>
-          {title ? <Text style={type.overline}>{title}</Text> : <View />}
+          {title ? <Text style={type.heading} accessibilityRole="header">{title}</Text> : <View />}
           {right}
         </View>
       )}
@@ -101,9 +101,9 @@ export function SwitchRow({
           value={value}
           onValueChange={onChange}
           accessibilityLabel={label}
-          trackColor={{ true: colors.success, false: colors.raised }}
+          trackColor={{ true: colors.accent, false: '#B4BDD6' }}
           thumbColor="#FFFFFF"
-          ios_backgroundColor={colors.raised}
+          ios_backgroundColor="#B4BDD6"
         />
       }
     />
@@ -111,7 +111,7 @@ export function SwitchRow({
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: space.xl },
+  section: { marginTop: space.xxl },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -125,24 +125,24 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginLeft: space.lg },
-  footer: { ...type.caption, marginTop: space.sm, paddingHorizontal: space.xs, lineHeight: 17 },
+  footer: { ...type.caption, marginTop: space.sm, paddingHorizontal: space.xs, lineHeight: 18 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: 54,
+    minHeight: 58,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
   },
   iconWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: radii.xs + 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rowText: { flex: 1 },
-  detail: { marginTop: 2, lineHeight: 16 },
+  detail: { marginTop: 1, lineHeight: 17 },
   value: { maxWidth: '45%', textAlign: 'right' },
 });

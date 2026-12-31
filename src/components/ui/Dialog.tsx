@@ -7,7 +7,7 @@ import { create } from 'zustand';
 import { Tap } from '@/components/ui/Tap';
 import { useSession } from '@/store/sessionStore';
 import { PrivacyShield } from './PrivacyShield';
-import { colors, radii, shadow, space, type } from '@/theme/theme';
+import { colors, font, radii, shadow, space, type } from '@/theme/theme';
 
 /**
  * App-styled replacements for Alert.alert and long-press action menus.
@@ -241,8 +241,6 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.lineStrong,
     padding: space.xl,
     gap: space.sm,
   },
@@ -254,13 +252,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: space.xs,
   },
-  dialogTitle: { fontSize: 19 },
-  message: { color: colors.textDim, fontSize: 14.5, lineHeight: 21 },
+  dialogTitle: { fontSize: 22, lineHeight: 27 },
+  message: { color: colors.textDim, fontFamily: font.regular, fontSize: 16, lineHeight: 22 },
   actions: { flexDirection: 'row', gap: space.sm, marginTop: space.md },
   actionsStacked: { flexDirection: 'column-reverse' },
   action: {
     minHeight: 46,
-    borderRadius: radii.md,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
@@ -269,13 +267,11 @@ const styles = StyleSheet.create({
   actionPrimary: { backgroundColor: colors.accent },
   actionCancel: { backgroundColor: colors.raised },
   actionDanger: { backgroundColor: colors.danger },
-  actionText: { color: colors.accentInk, fontSize: 15, fontWeight: '700' },
+  actionText: { color: colors.accentInk, fontSize: 15, fontFamily: font.bold },
   menu: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.lineStrong,
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
   },
@@ -289,7 +285,7 @@ const styles = StyleSheet.create({
   },
   menuHead: { paddingHorizontal: space.sm, paddingBottom: space.md, gap: 2 },
   menuItems: {
-    backgroundColor: colors.raised,
+    backgroundColor: colors.sunken,
     borderRadius: radii.lg,
     overflow: 'hidden',
   },
@@ -306,18 +302,18 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: radii.sm,
-    backgroundColor: colors.sunken,
+    backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menuLabel: { color: colors.text, fontSize: 15.5, fontWeight: '600' },
+  menuLabel: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold },
   menuCancel: {
     marginTop: space.sm,
     minHeight: 50,
-    borderRadius: radii.lg,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.raised,
   },
-  menuCancelText: { color: colors.textDim, fontSize: 15.5, fontWeight: '600' },
+  menuCancelText: { color: colors.textDim, fontSize: 15.5, fontFamily: font.semibold },
 });

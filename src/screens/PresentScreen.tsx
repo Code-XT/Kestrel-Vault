@@ -11,6 +11,7 @@ import { useImage } from '@/hooks/useImage';
 import { BarcodeView, canRender } from '@/components/BarcodeView';
 import { Button } from '@/components/ui/Button';
 import { formatDate, formatTime } from '@/domain/dates';
+import { colors, font } from '@/theme/theme';
 import type { RootStackParamList } from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Present'>;
@@ -55,13 +56,13 @@ export default function PresentScreen({ route, navigation }: Props) {
       <StatusBar style="dark" />
       <View style={styles.head}>
         <Text style={styles.title} numberOfLines={2}>
-          {summary?.from && summary?.to ? `${summary.from} → ${summary.to}` : item.title}
+          {summary?.from && summary?.to ? `${summary.from} to ${summary.to}` : item.title}
         </Text>
         {summary?.when && (
           <Text style={styles.sub}>
             {formatDate(summary.when)}
-            {summary.whenHasTime ? ` · ${formatTime(summary.when)}` : ''}
-            {summary.seat ? ` · Seat ${summary.seat}` : ''}
+            {summary.whenHasTime ? `, ${formatTime(summary.when)}` : ''}
+            {summary.seat ? `, seat ${summary.seat}` : ''}
           </Text>
         )}
       </View>
@@ -75,7 +76,7 @@ export default function PresentScreen({ route, navigation }: Props) {
         )}
       </View>
       <View style={styles.foot}>
-        <Button label="Done" variant="secondary" onPress={navigation.goBack} style={styles.done} />
+        <Button label="Done" size="lg" onPress={navigation.goBack} style={styles.done} />
       </View>
       {/* On iOS this screen is a native modal above the root shield. */}
       <PrivacyShield />
@@ -86,10 +87,10 @@ export default function PresentScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#fff' },
   head: { paddingHorizontal: 28, paddingTop: 24, gap: 4 },
-  title: { color: '#000', fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
-  sub: { color: '#444', fontSize: 15, fontWeight: '600' },
+  title: { color: '#000', fontSize: 38, lineHeight: 42, fontFamily: font.heavy, letterSpacing: -0.5 },
+  sub: { color: '#333', fontSize: 18, fontFamily: font.semibold },
   code: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   photo: { width: '92%', height: '90%' },
   foot: { padding: 24 },
-  done: { backgroundColor: '#111' },
+  done: { backgroundColor: colors.text },
 });

@@ -14,7 +14,7 @@ import {
 import { Sheet } from './ui/Sheet';
 import { Button } from './ui/Button';
 import { Tap } from './ui/Tap';
-import { colors, radii, space, type } from '@/theme/theme';
+import { colors, font, radii, space, type } from '@/theme/theme';
 
 export type PickerKind = 'date' | 'datetime' | 'expiry';
 
@@ -359,8 +359,8 @@ const styles = StyleSheet.create({
   },
   today: { borderWidth: 1, borderColor: colors.lineStrong },
   daySel: { backgroundColor: colors.accent, borderWidth: 0 },
-  dayText: { color: colors.text, fontSize: 15, fontWeight: '500' },
-  dayTextSel: { color: colors.accentInk, fontWeight: '700' },
+  dayText: { color: colors.text, fontSize: 15, fontFamily: font.medium },
+  dayTextSel: { color: colors.accentInk, fontFamily: font.bold },
   chips: { gap: 6, paddingRight: space.lg },
   chip: {
     minWidth: 46,
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   chipText: {
     color: colors.text,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: font.semibold,
     fontVariant: ['tabular-nums'],
   },
   chipTextOn: { color: colors.accentInk },
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   gridSub: {
     color: colors.textMute,
     fontSize: 10.5,
-    fontWeight: '600',
+    fontFamily: font.semibold,
     marginTop: 1,
   },
   yearScroll: { maxHeight: 300 },

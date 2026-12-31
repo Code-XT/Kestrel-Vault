@@ -9,16 +9,19 @@ export function Header({
   onBack,
   backIcon = 'chevron-left',
   right,
+  onAccent,
 }: {
   title?: string;
   onBack?: () => void;
   backIcon?: 'chevron-left' | 'x';
   right?: React.ReactNode;
+  /** Drawn on the wallet's cobalt instead of the desk. */
+  onAccent?: boolean;
 }) {
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, onAccent && { backgroundColor: colors.accent }]}>
       <View style={styles.side}>
-        {onBack && <IconButton icon={backIcon} label={backIcon === 'x' ? 'Close' : 'Back'} onPress={onBack} />}
+        {onBack && <IconButton icon={backIcon} label={backIcon === 'x' ? 'Close' : 'Back'} onPress={onBack} tone={onAccent ? 'onAccent' : 'default'} />}
       </View>
       <Text style={[type.heading, styles.title]} numberOfLines={1} accessibilityRole="header">
         {title}
@@ -30,7 +33,7 @@ export function Header({
 
 const styles = StyleSheet.create({
   bar: {
-    height: 56,
+    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: space.lg,

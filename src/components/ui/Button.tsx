@@ -1,9 +1,9 @@
 import { ActivityIndicator, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, radii, space } from '@/theme/theme';
+import { colors, font, radii, space } from '@/theme/theme';
 import { Tap } from './Tap';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'inverse' | 'ghostInverse';
 
 interface Props {
   label: string;
@@ -22,6 +22,8 @@ const FG: Record<Variant, string> = {
   secondary: colors.text,
   ghost: colors.accent,
   danger: colors.danger,
+  inverse: colors.text,
+  ghostInverse: colors.accentInk,
 };
 
 export function Button({ label, onPress, icon, variant = 'primary', size = 'md', loading, disabled, style, accessibilityHint }: Props) {
@@ -50,18 +52,21 @@ export function Button({ label, onPress, icon, variant = 'primary', size = 'md',
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 46,
+    minHeight: 48,
     paddingHorizontal: space.lg,
-    borderRadius: radii.md,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  lg: { minHeight: 54, paddingHorizontal: space.xl, borderRadius: radii.lg - 2 },
+  lg: { minHeight: 56, paddingHorizontal: space.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { fontSize: 15.5, fontWeight: '600', letterSpacing: -0.15 },
-  labelLg: { fontSize: 16.5 },
+  label: { fontSize: 16, fontFamily: font.bold, letterSpacing: -0.15 },
+  labelLg: { fontSize: 18 },
   primary: { backgroundColor: colors.accent },
   secondary: { backgroundColor: colors.raised },
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: colors.dangerSoft },
+  // On cobalt or on a coloured ticket.
+  inverse: { backgroundColor: colors.surface },
+  ghostInverse: { backgroundColor: 'transparent' },
 });

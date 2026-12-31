@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
+import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   LinearTransition,
@@ -12,11 +12,20 @@ import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import type { ItemSummary } from '@/domain/summary';
 import type { VaultItem } from '@/domain/types';
-import { radii, space } from '@/theme/theme';
+import { radii } from '@/theme/theme';
 import { CardFace } from './CardFace';
 import { CARD_ASPECT } from './FlipCard';
+import { usePocketSize } from './Wallet';
 
 const SPRING = { damping: 20, stiffness: 220, mass: 0.7 };
+/** Card and strip sizes for a stack standing in a pocket. */
+export function useStackMetrics() {
+  const { inner: width } = usePocketSize();
+  const height = width / CARD_ASPECT;
+  // Enough of each card to read its top line.
+  const strip = Math.round(height * 0.32);
+  return { width, height, strip };
+}
 /** Hold this long before a card lifts off the stack, so swipes still scroll the list. */
 const HOLD_MS = 220;
 
@@ -63,7 +72,7 @@ function makeCardGesture(id: string, sv: DragShared, cb: RowCallbacks) {
 
 /**
  * Cards filed like a wallet: each one shows its top edge (issuer, name,
- * network), the last lies fully open. Drawn faces only: no photos are
+ * network), the last stands in the pocket front. Drawn faces only: no photos are
  * decrypted for the home screen, and numbers stay masked.
  *
  * Long-press a card to lift it, then drag it up or down to reorder the stack.
@@ -82,11 +91,7 @@ export const WalletStack = React.memo(function WalletStack({
   onLongPress: (id: string) => void;
   onReorder: (orderedIds: string[]) => void;
 }) {
-  const { width: screen } = useWindowDimensions();
-  const width = Math.min(screen - space.lg * 2, 460);
-  const height = width / CARD_ASPECT;
-  // Enough of each card to read its top line.
-  const strip = Math.round(height * 0.3);
+  const { width, height, strip } = useStackMetrics();
   // In the stack every card lies landscape, whatever its real shape.
   const flat = useMemo(() => items.map((it) => (it.orientation ? { ...it, orientation: undefined } : it)), [items]);
 
@@ -336,14 +341,14 @@ function CardRow({
         layout={dragging ? undefined : transition}
         style={[styles.slot, index > 0 && { marginTop: strip - height }, dragging && styles.lifted, liftStyle]}
       >
-        <CardFace item={item} summary={summary} width={width} />
+        <CardFace item={item} summary={summary} width={width} filed />
       </Animated.View>
     </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { alignSelf: 'center', marginTop: space.xs, marginBottom: space.sm },
+  stack: { alignSelf: 'center' },
   slot: { alignItems: 'center', borderRadius: radii.lg },
   lifted: { zIndex: 10 },
 });
