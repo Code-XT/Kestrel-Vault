@@ -7,7 +7,8 @@ import { create } from 'zustand';
 import { Tap } from '@/components/ui/Tap';
 import { useSession } from '@/store/sessionStore';
 import { PrivacyShield } from './PrivacyShield';
-import { colors, font, radii, shadow, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 
 /**
  * App-styled replacements for Alert.alert and long-press action menus.
@@ -33,7 +34,15 @@ export interface MenuItem {
 }
 
 type Entry =
-  | { kind: 'dialog'; id: number; title: string; message?: string; icon?: Icon; tone?: 'danger' | 'accent'; actions: DialogAction[] }
+  | {
+      kind: 'dialog';
+      id: number;
+      title: string;
+      message?: string;
+      icon?: Icon;
+      tone?: 'danger' | 'accent';
+      actions: DialogAction[];
+    }
   | { kind: 'menu'; id: number; title?: string; subtitle?: string; items: MenuItem[] };
 
 type EntryInput = Entry extends infer E ? (E extends Entry ? Omit<E, 'id'> : never) : never;
@@ -86,7 +95,7 @@ export function showDialog(d: Omit<Extract<Entry, { kind: 'dialog' }>, 'id' | 'k
 /** Message with a single OK. */
 export function notify(title: string, message?: string, icon: Icon = 'info') {
   return new Promise<void>((resolve) =>
-    showDialog({ title, message, icon, actions: [{ label: 'OK', onPress: resolve }] })
+    showDialog({ title, message, icon, actions: [{ label: 'OK', onPress: resolve }] }),
   );
 }
 
@@ -109,7 +118,7 @@ export function confirm(opts: {
         { label: opts.cancelLabel ?? 'Cancel', style: 'cancel', onPress: () => resolve(false) },
         { label: opts.confirmLabel, style: opts.destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
       ],
-    })
+    }),
   );
 }
 
@@ -120,6 +129,8 @@ export function showMenu(m: { title?: string; subtitle?: string; items: MenuItem
 
 /** Mount once near the root, after the navigator. */
 export function DialogHost() {
+  const { colors, shadow, type } = useTheme();
+  const styles = useStyles();
   const current = useDialogs((s) => s.current);
   const close = useDialogs((s) => s.close);
   const unlocked = useSession((s) => s.status === 'unlocked');
@@ -150,10 +161,24 @@ export function DialogHost() {
       <Pressable style={styles.scrim} onPress={dismiss} accessibilityLabel="Dismiss" />
       {current?.kind === 'dialog' && (
         <View style={styles.center} pointerEvents="box-none">
-          <Animated.View key={current.id} entering={ZoomIn.duration(170).withInitialValues({ transform: [{ scale: 0.94 }] })} style={[styles.dialog, shadow.float]} accessibilityViewIsModal>
+          <Animated.View
+            key={current.id}
+            entering={ZoomIn.duration(170).withInitialValues({ transform: [{ scale: 0.94 }] })}
+            style={[styles.dialog, shadow.float]}
+            accessibilityViewIsModal
+          >
             {current.icon && (
-              <View style={[styles.iconWrap, { backgroundColor: current.tone === 'danger' ? colors.dangerSoft : colors.accentSoft }]}>
-                <Feather name={current.icon} size={20} color={current.tone === 'danger' ? colors.danger : colors.accent} />
+              <View
+                style={[
+                  styles.iconWrap,
+                  { backgroundColor: current.tone === 'danger' ? colors.dangerSoft : colors.accentSoft },
+                ]}
+              >
+                <Feather
+                  name={current.icon}
+                  size={20}
+                  color={current.tone === 'danger' ? colors.danger : colors.link}
+                />
               </View>
             )}
             <Text style={[type.title, styles.dialogTitle]} accessibilityRole="header">
@@ -170,7 +195,11 @@ export function DialogHost() {
                   style={[
                     styles.action,
                     current.actions.length <= 2 && styles.actionFlex,
-                    a.style === 'cancel' ? styles.actionCancel : a.style === 'destructive' ? styles.actionDanger : styles.actionPrimary,
+                    a.style === 'cancel'
+                      ? styles.actionCancel
+                      : a.style === 'destructive'
+                        ? styles.actionDanger
+                        : styles.actionPrimary,
                   ]}
                 >
                   <Text
@@ -232,88 +261,90 @@ export function DialogHost() {
   );
 }
 
-const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
-  bottom: { flex: 1, justifyContent: 'flex-end' },
-  dialog: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: space.xl,
-    gap: space.sm,
-  },
-  iconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: space.xs,
-  },
-  dialogTitle: { fontSize: 22, lineHeight: 27 },
-  message: { color: colors.textDim, fontFamily: font.regular, fontSize: 16, lineHeight: 22 },
-  actions: { flexDirection: 'row', gap: space.sm, marginTop: space.md },
-  actionsStacked: { flexDirection: 'column-reverse' },
-  action: {
-    minHeight: 46,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.lg,
-  },
-  actionFlex: { flex: 1 },
-  actionPrimary: { backgroundColor: colors.accent },
-  actionCancel: { backgroundColor: colors.raised },
-  actionDanger: { backgroundColor: colors.danger },
-  actionText: { color: colors.accentInk, fontSize: 15, fontFamily: font.bold },
-  menu: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.lineStrong,
-    marginBottom: space.md,
-  },
-  menuHead: { paddingHorizontal: space.sm, paddingBottom: space.md, gap: 2 },
-  menuItems: {
-    backgroundColor: colors.sunken,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.md,
-    minHeight: 54,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
-  menuIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.sm,
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuLabel: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold },
-  menuCancel: {
-    marginTop: space.sm,
-    minHeight: 50,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.raised,
-  },
-  menuCancelText: { color: colors.textDim, fontSize: 15.5, fontFamily: font.semibold },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
+    bottom: { flex: 1, justifyContent: 'flex-end' },
+    dialog: {
+      width: '100%',
+      maxWidth: 380,
+      backgroundColor: colors.surface,
+      borderRadius: radii.xl,
+      padding: space.xl,
+      gap: space.sm,
+    },
+    iconWrap: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: space.xs,
+    },
+    dialogTitle: { fontSize: 22, lineHeight: 27 },
+    message: { color: colors.textDim, fontFamily: font.regular, fontSize: 16, lineHeight: 22 },
+    actions: { flexDirection: 'row', gap: space.sm, marginTop: space.md },
+    actionsStacked: { flexDirection: 'column-reverse' },
+    action: {
+      minHeight: 46,
+      borderRadius: radii.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: space.lg,
+    },
+    actionFlex: { flex: 1 },
+    actionPrimary: { backgroundColor: colors.accent },
+    actionCancel: { backgroundColor: colors.raised },
+    actionDanger: { backgroundColor: colors.dangerFill },
+    actionText: { color: colors.accentInk, fontSize: 15, fontFamily: font.bold },
+    menu: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.xl,
+      borderTopRightRadius: radii.xl,
+      paddingHorizontal: space.lg,
+      paddingTop: space.sm,
+    },
+    grabber: {
+      alignSelf: 'center',
+      width: 38,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.lineStrong,
+      marginBottom: space.md,
+    },
+    menuHead: { paddingHorizontal: space.sm, paddingBottom: space.md, gap: 2 },
+    menuItems: {
+      backgroundColor: colors.sunken,
+      borderRadius: radii.lg,
+      overflow: 'hidden',
+    },
+    menuItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingHorizontal: space.md,
+      minHeight: 54,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.line,
+    },
+    menuIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: radii.sm,
+      backgroundColor: colors.raised,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    menuLabel: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold },
+    menuCancel: {
+      marginTop: space.sm,
+      minHeight: 50,
+      borderRadius: radii.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.raised,
+    },
+    menuCancelText: { color: colors.textDim, fontSize: 15.5, fontFamily: font.semibold },
+  }),
+);

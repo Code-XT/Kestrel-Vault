@@ -4,7 +4,8 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { create } from 'zustand';
-import { colors, font, radii, shadow, space } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 
 interface ToastState {
   message: string | null;
@@ -26,6 +27,8 @@ export const toast = (message: string, icon?: keyof typeof Feather.glyphMap) => 
 
 /** Single app-wide toast host; mount once near the root. */
 export function ToastHost() {
+  const { colors, shadow } = useTheme();
+  const styles = useStyles();
   const { message, icon, key, hide } = useToast();
   const insets = useSafeAreaInsets();
 
@@ -54,18 +57,20 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
-  toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    maxWidth: '86%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    backgroundColor: colors.text,
-    paddingVertical: 11,
-    paddingHorizontal: space.lg,
-    borderRadius: radii.pill,
-  },
-  text: { color: colors.surface, fontSize: 14, fontFamily: font.semibold, flexShrink: 1 },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    toast: {
+      position: 'absolute',
+      alignSelf: 'center',
+      maxWidth: '86%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      backgroundColor: colors.dock,
+      paddingVertical: 11,
+      paddingHorizontal: space.lg,
+      borderRadius: radii.pill,
+    },
+    text: { color: colors.dockInk, fontSize: 14, fontFamily: font.semibold, flexShrink: 1 },
+  }),
+);

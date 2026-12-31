@@ -26,7 +26,8 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { Tap } from '@/components/ui/Tap';
 import { toast } from '@/components/ui/Toast';
-import { colors, font, radii, shadow, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
@@ -69,6 +70,8 @@ function ticketSort(a: ItemSummary, b: ItemSummary) {
 }
 
 export default function HomeScreen({ navigation }: Props) {
+  const { colors, shadow, type } = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { items, summaries, order } = useVault(
     useShallow((s) => ({ items: s.items, summaries: s.summaries, order: s.order })),
@@ -260,7 +263,7 @@ export default function HomeScreen({ navigation }: Props) {
 
   const noticeBar = (notice || unreadable > 0) && (
     <Tap style={styles.notice} onPress={dismissNotice} accessibilityHint="Dismiss">
-      <Feather name="info" size={17} color={colors.accent} />
+      <Feather name="info" size={17} color={colors.link} />
       <Text style={[type.small, { flex: 1, color: colors.text }]}>
         {notice ??
           `${unreadable} item${unreadable === 1 ? '' : 's'} couldn’t be decrypted and ${unreadable === 1 ? 'is' : 'are'} hidden.`}
@@ -378,7 +381,7 @@ export default function HomeScreen({ navigation }: Props) {
       {!isEmpty && !browsing && (
         <View style={[styles.dock, shadow.float, { bottom: insets.bottom + space.lg }]}>
           <Tap style={styles.dockSearch} onPress={() => browse('all', true)} accessibilityLabel="Search vault">
-            <Feather name="search" size={20} color={colors.surface} />
+            <Feather name="search" size={20} color={colors.dockInk} />
             <Text style={styles.dockText}>Search</Text>
           </Tap>
           <Tap style={styles.dockAdd} onPress={() => setAdding(true)} haptic accessibilityLabel="Add item">
@@ -482,6 +485,8 @@ function PocketRow({
 }
 
 function AddGrid({ onPick }: { onPick: (c: Category) => void }) {
+  const { type } = useTheme();
+  const styles = useStyles();
   return (
     <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false}>
       {GROUPS.map((g) => (
@@ -509,6 +514,8 @@ function AddGrid({ onPick }: { onPick: (c: Category) => void }) {
 }
 
 function EmptyVault({ onAdd }: { onAdd: (c: Category) => void }) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const quick: { c: Category; label: string }[] = [
     { c: 'payment_card', label: 'Add a payment card' },
     { c: 'identity', label: 'Add an ID document' },
@@ -534,74 +541,76 @@ function EmptyVault({ onAdd }: { onAdd: (c: Category) => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingTop: space.sm,
-    paddingBottom: space.lg,
-  },
-  wordmark: { flex: 1, color: colors.text, fontFamily: font.heavy, fontSize: 25, letterSpacing: -0.7, marginLeft: 2 },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-  },
-  chipsWrap: { marginHorizontal: -space.lg, paddingTop: space.xs },
-  chips: { gap: space.sm, paddingHorizontal: space.lg },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    padding: space.lg,
-    marginBottom: space.lg,
-  },
-  groupHeader: { paddingHorizontal: space.xs, paddingTop: space.xl, paddingBottom: space.md },
-  noResults: { color: colors.textDim, lineHeight: 23, paddingTop: space.xl, paddingHorizontal: space.xs },
-  dock: {
-    position: 'absolute',
-    alignSelf: 'center',
-    flexDirection: 'row',
-    gap: space.xs,
-    padding: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.text,
-  },
-  dockSearch: {
-    height: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.xl,
-    borderRadius: 25,
-  },
-  dockAdd: {
-    height: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingLeft: space.lg,
-    paddingRight: 20,
-    borderRadius: 25,
-    backgroundColor: colors.accent,
-  },
-  dockText: { color: colors.surface, fontFamily: font.bold, fontSize: 17 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  gridItem: {
-    width: '48.5%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.sunken,
-  },
-  empty: { gap: space.md, paddingTop: space.lg, minHeight: 620 },
-  emptyActions: { position: 'absolute', left: space.xl, right: space.xl, bottom: space.xl, gap: space.md, zIndex: 1 },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.bg },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      paddingTop: space.sm,
+      paddingBottom: space.lg,
+    },
+    wordmark: { flex: 1, color: colors.text, fontFamily: font.heavy, fontSize: 25, letterSpacing: -0.7, marginLeft: 2 },
+    searchBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.sm,
+    },
+    chipsWrap: { marginHorizontal: -space.lg, paddingTop: space.xs },
+    chips: { gap: space.sm, paddingHorizontal: space.lg },
+    notice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      backgroundColor: colors.surface,
+      borderRadius: radii.md,
+      padding: space.lg,
+      marginBottom: space.lg,
+    },
+    groupHeader: { paddingHorizontal: space.xs, paddingTop: space.xl, paddingBottom: space.md },
+    noResults: { color: colors.textDim, lineHeight: 23, paddingTop: space.xl, paddingHorizontal: space.xs },
+    dock: {
+      position: 'absolute',
+      alignSelf: 'center',
+      flexDirection: 'row',
+      gap: space.xs,
+      padding: 6,
+      borderRadius: radii.pill,
+      backgroundColor: colors.dock,
+    },
+    dockSearch: {
+      height: 50,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      paddingHorizontal: space.xl,
+      borderRadius: 25,
+    },
+    dockAdd: {
+      height: 50,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingLeft: space.lg,
+      paddingRight: 20,
+      borderRadius: 25,
+      backgroundColor: colors.accent,
+    },
+    dockText: { color: colors.dockInk, fontFamily: font.bold, fontSize: 17 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+    gridItem: {
+      width: '48.5%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      padding: space.md,
+      borderRadius: radii.md,
+      backgroundColor: colors.sunken,
+    },
+    empty: { gap: space.md, paddingTop: space.lg, minHeight: 620 },
+    emptyActions: { position: 'absolute', left: space.xl, right: space.xl, bottom: space.xl, gap: space.md, zIndex: 1 },
+  }),
+);

@@ -42,7 +42,8 @@ import { SwitchRow } from '@/components/ui/Section';
 import { toast } from '@/components/ui/Toast';
 import { confirm, notify } from '@/components/ui/Dialog';
 import { SWATCHES } from '@/theme/palette';
-import { colors, font, radii, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Editor'>;
@@ -57,6 +58,8 @@ function draftFrom(item: VaultItem | undefined, category: Category): DraftItem {
 const CARD_ASPECT = 1.586;
 
 export default function EditorScreen({ route, navigation }: Props) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const existing = useVault((s) => (route.params.id ? s.items[route.params.id] : undefined));
   const save = useVault((s) => s.save);
   const suspend = useSession((s) => s.withAutoLockSuspended);
@@ -496,7 +499,7 @@ export default function EditorScreen({ route, navigation }: Props) {
                     haptic
                     accessibilityLabel={`${s.label} colour`}
                     accessibilityState={{ selected: active }}
-                    style={[styles.swatch, { backgroundColor: s.base }, active && styles.swatchActive]}
+                    style={[styles.swatch, { backgroundColor: s.base, borderWidth: 1, borderColor: colors.cardEdge }, active && styles.swatchActive]}
                   >
                     {active && <Feather name="check" size={18} color={s.ink} />}
                   </Tap>
@@ -648,7 +651,7 @@ export default function EditorScreen({ route, navigation }: Props) {
               onPress={() => addField(k)}
               accessibilityLabel={`Add ${KINDS[k].label} field`}
             >
-              <Feather name={KIND_ICON[k] ?? 'type'} size={18} color={colors.accent} />
+              <Feather name={KIND_ICON[k] ?? 'type'} size={18} color={colors.link} />
               <Text style={[type.small, { color: colors.text }]}>{KINDS[k].label}</Text>
               {KINDS[k].sensitive && <Feather name="lock" size={11} color={colors.textMute} />}
             </Tap>
@@ -688,13 +691,15 @@ function PhotoSlot({
   onLibrary: () => void;
   onRemove: () => void;
 }) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const { uri } = useImage(imageId);
   return (
     <View style={styles.slot}>
       <View style={[styles.slotImage, { aspectRatio: portrait ? 1 / CARD_ASPECT : CARD_ASPECT }]}>
         {busy ? (
           <View style={styles.slotCenter}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.link} />
             <Text style={type.caption}>Encrypting…</Text>
           </View>
         ) : uri ? (
@@ -726,6 +731,7 @@ function PhotoSlot({
 }
 
 function ManualCode({ onDone }: { onDone: (value: string, format: BarcodeFormat) => void }) {
+  const styles = useStyles();
   const [value, setValue] = useState('');
   const [format, setFormat] = useState<BarcodeFormat>('qr');
   return (
@@ -761,61 +767,63 @@ function ManualCode({ onDone }: { onDone: (value: string, format: BarcodeFormat)
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  saveTop: { minHeight: 40, paddingHorizontal: space.lg },
-  scroll: { padding: space.xl, paddingTop: space.sm, paddingBottom: space.xxxl, gap: space.xl },
-  preview: { backgroundColor: colors.accent, marginHorizontal: -space.xl, marginTop: -space.sm },
-  previewItem: { paddingHorizontal: space.xl, paddingTop: space.xl, marginBottom: -space.sm },
-  chipsScroll: { marginHorizontal: -space.xl },
-  chips: { gap: space.sm, paddingHorizontal: space.xl },
-  block: { gap: space.md },
-  blockHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  inlineBtn: { minHeight: 32, paddingHorizontal: space.sm },
-  photoRow: { flexDirection: 'row', gap: space.md },
-  orientRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
-  orientPicker: { width: 220 },
-  optionCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-  },
-  slot: { flex: 1, gap: space.sm },
-  slotImage: {
-    borderRadius: radii.md,
-    backgroundColor: colors.sunken,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.lineStrong,
-    overflow: 'hidden',
-  },
-  slotCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  slotRemove: { position: 'absolute', top: 6, right: 6 },
-  slotActions: { flexDirection: 'row', gap: space.xs },
-  slotBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    height: 34,
-    borderRadius: radii.sm,
-    backgroundColor: colors.raised,
-  },
-  slotBtnText: { color: colors.text, fontSize: 12, fontFamily: font.semibold },
-  swatches: { gap: space.sm, paddingVertical: 2 },
-  swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  swatchActive: { borderWidth: 3, borderColor: colors.text },
-  codeCard: { gap: space.lg, padding: space.lg, backgroundColor: colors.surface, borderRadius: radii.lg },
-  codeActions: { flexDirection: 'row', gap: space.sm },
-  kindGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
-  kindItem: {
-    width: '48.5%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.raised,
-  },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.bg },
+    saveTop: { minHeight: 40, paddingHorizontal: space.lg },
+    scroll: { padding: space.xl, paddingTop: space.sm, paddingBottom: space.xxxl, gap: space.xl },
+    preview: { backgroundColor: colors.accent, marginHorizontal: -space.xl, marginTop: -space.sm },
+    previewItem: { paddingHorizontal: space.xl, paddingTop: space.xl, marginBottom: -space.sm },
+    chipsScroll: { marginHorizontal: -space.xl },
+    chips: { gap: space.sm, paddingHorizontal: space.xl },
+    block: { gap: space.md },
+    blockHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    inlineBtn: { minHeight: 32, paddingHorizontal: space.sm },
+    photoRow: { flexDirection: 'row', gap: space.md },
+    orientRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+    orientPicker: { width: 220 },
+    optionCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.lg,
+      overflow: 'hidden',
+    },
+    slot: { flex: 1, gap: space.sm },
+    slotImage: {
+      borderRadius: radii.md,
+      backgroundColor: colors.sunken,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.lineStrong,
+      overflow: 'hidden',
+    },
+    slotCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
+    slotRemove: { position: 'absolute', top: 6, right: 6 },
+    slotActions: { flexDirection: 'row', gap: space.xs },
+    slotBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      height: 34,
+      borderRadius: radii.sm,
+      backgroundColor: colors.raised,
+    },
+    slotBtnText: { color: colors.text, fontSize: 12, fontFamily: font.semibold },
+    swatches: { gap: space.sm, paddingVertical: 2 },
+    swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    swatchActive: { borderWidth: 3, borderColor: colors.text },
+    codeCard: { gap: space.lg, padding: space.lg, backgroundColor: colors.surface, borderRadius: radii.lg },
+    codeActions: { flexDirection: 'row', gap: space.sm },
+    kindGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
+    kindItem: {
+      width: '48.5%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      padding: space.md,
+      borderRadius: radii.md,
+      backgroundColor: colors.raised,
+    },
+  }),
+);

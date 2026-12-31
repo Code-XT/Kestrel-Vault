@@ -10,6 +10,7 @@ An encrypted wallet for payment cards, bank details, ID documents, loyalty cards
 - **Scan to fill in.** On-device OCR (ML Kit) reads the card number, expiry and holder from a photo. The card number has to pass the Luhn check, so random digit runs aren't picked up.
 - **Barcodes.** Scan QR, PDF417, Aztec, Code 128, EAN and more with the camera, or type the code in. A full-screen *Present* mode turns brightness up and keeps the screen awake at the gate or till.
 - **A wallet, not a list.** Cards, IDs and tickets stand in pockets you can pull them out of. Tap a pocket to see it as a list. Each kind of card has its own printed design.
+- **Light and dark.** Follows the phone, or pick one in Settings. Barcodes stay black on white either way, so scanners can read them.
 - **Up next and expiry.** The next ticket sits on top of the wallet; today's and tomorrow's show the gate, seat and a one-tap code. Cards and IDs that are expiring or expired are flagged.
 - **Fast search** across names, routes, venues, booking refs and a card's last 4 digits. Masked values are never searchable.
 - **Star, filter and group** your items: Cards / IDs / Tickets / Starred.

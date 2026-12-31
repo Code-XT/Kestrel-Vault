@@ -23,7 +23,8 @@ import { Button } from '@/components/ui/Button';
 import { CategoryTile, IconButton } from '@/components/ui/primitives';
 import { toast } from '@/components/ui/Toast';
 import { confirm } from '@/components/ui/Dialog';
-import { colors, radii, space, type } from '@/theme/theme';
+import { radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Detail'>;
@@ -35,6 +36,8 @@ const PULL_OUT = FadeInDown.springify()
   .withInitialValues({ opacity: 1, transform: [{ translateY: 150 }] });
 
 export default function DetailScreen({ route, navigation }: Props) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const { id } = route.params;
   const item = useVault((s) => s.items[id]);
   const summary = useVault((s) => s.summaries[id]);
@@ -244,35 +247,37 @@ export default function DetailScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  wallet: { flex: 1, backgroundColor: colors.accent },
-  scroll: { paddingBottom: space.xxxl },
-  hero: { backgroundColor: colors.accent, overflow: 'hidden' },
-  heroItem: { paddingHorizontal: space.xl, paddingTop: space.md, marginBottom: -space.sm, gap: space.sm },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
-    padding: space.xl,
-    paddingBottom: space.xxxl,
-    marginBottom: -space.xl,
-    gap: space.sm,
-  },
-  body: { paddingHorizontal: space.xl, backgroundColor: colors.bg, marginTop: -1 },
-  titleBlock: { gap: 2 },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    borderRadius: radii.md,
-    padding: space.md,
-    marginTop: space.lg,
-  },
-  bannerWarn: { backgroundColor: colors.warningSoft },
-  bannerDanger: { backgroundColor: colors.dangerSoft },
-  barcodeBox: { padding: space.lg, gap: space.lg, alignItems: 'stretch' },
-  photos: { flexDirection: 'row', gap: space.md, padding: space.lg },
-  notes: { padding: space.lg, lineHeight: 22 },
-  meta: { ...type.caption, textAlign: 'center', marginTop: space.xl },
-});
+const useStyles = themed(({ colors, type }) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.bg },
+    wallet: { flex: 1, backgroundColor: colors.accent },
+    scroll: { paddingBottom: space.xxxl },
+    hero: { backgroundColor: colors.accent, overflow: 'hidden' },
+    heroItem: { paddingHorizontal: space.xl, paddingTop: space.md, marginBottom: -space.sm, gap: space.sm },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radii.lg,
+      borderTopRightRadius: radii.lg,
+      padding: space.xl,
+      paddingBottom: space.xxxl,
+      marginBottom: -space.xl,
+      gap: space.sm,
+    },
+    body: { paddingHorizontal: space.xl, backgroundColor: colors.bg, marginTop: -1 },
+    titleBlock: { gap: 2 },
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      borderRadius: radii.md,
+      padding: space.md,
+      marginTop: space.lg,
+    },
+    bannerWarn: { backgroundColor: colors.warningSoft },
+    bannerDanger: { backgroundColor: colors.dangerSoft },
+    barcodeBox: { padding: space.lg, gap: space.lg, alignItems: 'stretch' },
+    photos: { flexDirection: 'row', gap: space.md, padding: space.lg },
+    notes: { padding: space.lg, lineHeight: 22 },
+    meta: { ...type.caption, textAlign: 'center', marginTop: space.xl },
+  }),
+);

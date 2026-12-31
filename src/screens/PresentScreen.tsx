@@ -11,7 +11,8 @@ import { useImage } from '@/hooks/useImage';
 import { BarcodeView, canRender } from '@/components/BarcodeView';
 import { Button } from '@/components/ui/Button';
 import { formatDate, formatTime } from '@/domain/dates';
-import { colors, font } from '@/theme/theme';
+import { font } from '@/theme/theme';
+import { themed } from '@/theme/useTheme';
 import type { RootStackParamList } from '@/navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Present'>;
@@ -21,6 +22,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Present'>;
  * code as large as fits. Brightness is restored on the way out.
  */
 export default function PresentScreen({ route, navigation }: Props) {
+  const styles = useStyles();
   const item = useVault((s) => s.items[route.params.id]);
   const summary = useVault((s) => s.summaries[route.params.id]);
   const { width } = useWindowDimensions();
@@ -84,13 +86,15 @@ export default function PresentScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#fff' },
-  head: { paddingHorizontal: 28, paddingTop: 24, gap: 4 },
-  title: { color: '#000', fontSize: 38, lineHeight: 42, fontFamily: font.heavy, letterSpacing: -0.5 },
-  sub: { color: '#333', fontSize: 18, fontFamily: font.semibold },
-  code: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  photo: { width: '92%', height: '90%' },
-  foot: { padding: 24 },
-  done: { backgroundColor: colors.text },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    page: { flex: 1, backgroundColor: '#fff' },
+    head: { paddingHorizontal: 28, paddingTop: 24, gap: 4 },
+    title: { color: '#000', fontSize: 38, lineHeight: 42, fontFamily: font.heavy, letterSpacing: -0.5 },
+    sub: { color: '#333', fontSize: 18, fontFamily: font.semibold },
+    code: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    photo: { width: '92%', height: '90%' },
+    foot: { padding: 24 },
+    done: { backgroundColor: colors.paperInk },
+  }),
+);

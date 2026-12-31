@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import Barcode from 'react-native-barcode-svg';
 import type { BarcodeFormat, VaultBarcode } from '@/domain/types';
-import { font, type } from '@/theme/theme';
+import { font } from '@/theme/theme';
+import { themed } from '@/theme/useTheme';
 
 /** JsBarcode format names for the 1D symbologies we can render. */
 const LINEAR: Partial<Record<BarcodeFormat, string>> = {
@@ -48,6 +49,7 @@ export const BarcodeView = React.memo(function BarcodeView({
   size?: number;
   showValue?: boolean;
 }) {
+  const styles = useStyles();
   const linear = LINEAR[barcode.format];
   return (
     <View style={styles.paper} accessibilityLabel={`${BARCODE_FORMAT_LABEL[barcode.format]}: ${barcode.value}`}>
@@ -78,15 +80,24 @@ export const BarcodeView = React.memo(function BarcodeView({
   );
 });
 
-const styles = StyleSheet.create({
-  paper: {
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    padding: 14,
-    alignItems: 'center',
-    gap: 8,
-    alignSelf: 'center',
-  },
-  value: { ...type.mono, color: '#111', fontSize: 13, textAlign: 'center' },
-  unsupported: { color: '#333', fontFamily: font.regular, fontSize: 14, textAlign: 'center', maxWidth: 220, lineHeight: 18 },
-});
+const useStyles = themed(({ type }) =>
+  StyleSheet.create({
+    paper: {
+      backgroundColor: '#fff',
+      borderRadius: 14,
+      padding: 14,
+      alignItems: 'center',
+      gap: 8,
+      alignSelf: 'center',
+    },
+    value: { ...type.mono, color: '#111', fontSize: 13, textAlign: 'center' },
+    unsupported: {
+      color: '#333',
+      fontFamily: font.regular,
+      fontSize: 14,
+      textAlign: 'center',
+      maxWidth: 220,
+      lineHeight: 18,
+    },
+  }),
+);

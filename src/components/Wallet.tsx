@@ -3,11 +3,14 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Feather } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { colors, font, radii, space } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { Tap } from './ui/Tap';
 
 /** The app icon's wallet, drawn so its openings show whatever is behind it. */
-export function WalletMark({ size = 32, color = colors.accent }: { size?: number; color?: string }) {
+export function WalletMark({ size = 32, color: colorProp }: { size?: number; color?: string }) {
+  const { colors } = useTheme();
+  const color = colorProp ?? colors.accent;
   return (
     <Svg width={size} height={size * (238 / 298)} viewBox="0 0 298 238">
       <Path
@@ -47,12 +50,13 @@ function notchedTop(w: number, r: number) {
 }
 
 /** Notched top edge of a full-width sheet: the lip of the pocket a card was just pulled from. */
-export function PocketLip({ color = colors.bg }: { color?: string }) {
+export function PocketLip() {
+  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const h = NOTCH + 14;
   return (
     <Svg width={width + 2} height={h} style={{ marginBottom: -2 }}>
-      <Path d={`${notchedTop(width + 2, 22)}V${h}H0Z`} fill={color} />
+      <Path d={`${notchedTop(width + 2, 22)}V${h}H0Z`} fill={colors.bg} />
     </Svg>
   );
 }
@@ -61,7 +65,7 @@ export function PocketLip({ color = colors.bg }: { color?: string }) {
 export function PocketShape({
   width,
   height,
-  color = colors.accent,
+  color: colorProp,
   square,
 }: {
   width: number;
@@ -69,6 +73,8 @@ export function PocketShape({
   color?: string;
   square?: boolean;
 }) {
+  const { colors } = useTheme();
+  const color = colorProp ?? colors.accent;
   const r = square ? 0 : radii.xl;
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
@@ -113,6 +119,8 @@ export function Pocket({
   onPress: () => void;
   children: React.ReactNode;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { width } = usePocketSize();
   const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - open.value) * 84 }] }));
   const covered = Math.min(overlap, FRONT - space.lg);
@@ -140,28 +148,30 @@ export function Pocket({
   );
 }
 
-const styles = StyleSheet.create({
-  pocket: { alignSelf: 'center', marginTop: space.xl },
-  clip: { overflow: 'hidden', borderRadius: radii.xl },
-  lining: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: FRONT + 26,
-    borderRadius: radii.xl,
-    backgroundColor: colors.lining,
-  },
-  contents: { alignItems: 'center' },
-  label: {
-    position: 'absolute',
-    left: space.xl,
-    right: space.lg,
-    bottom: space.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-  },
-  title: { flex: 1, color: colors.accentInk, fontFamily: font.heavy, fontSize: 27, letterSpacing: -0.6 },
-  detail: { color: colors.onAccentDim, fontFamily: font.semibold, fontSize: 15.5, fontVariant: ['tabular-nums'] },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    pocket: { alignSelf: 'center', marginTop: space.xl },
+    clip: { overflow: 'hidden', borderRadius: radii.xl },
+    lining: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: FRONT + 26,
+      borderRadius: radii.xl,
+      backgroundColor: colors.lining,
+    },
+    contents: { alignItems: 'center' },
+    label: {
+      position: 'absolute',
+      left: space.xl,
+      right: space.lg,
+      bottom: space.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.xs,
+    },
+    title: { flex: 1, color: colors.accentInk, fontFamily: font.heavy, fontSize: 27, letterSpacing: -0.6 },
+    detail: { color: colors.onAccentDim, fontFamily: font.semibold, fontSize: 15.5, fontVariant: ['tabular-nums'] },
+  }),
+);

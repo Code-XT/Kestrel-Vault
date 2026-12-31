@@ -7,7 +7,8 @@ import { formatDate, formatTime } from '@/domain/dates';
 import type { ItemSummary } from '@/domain/summary';
 import type { VaultItem } from '@/domain/types';
 import { swatch } from '@/theme/palette';
-import { colors, font, space } from '@/theme/theme';
+import { font, space } from '@/theme/theme';
+import { useTheme } from '@/theme/useTheme';
 import { Tap } from './ui/Tap';
 
 export const STUB_HEIGHT = 150;
@@ -45,11 +46,12 @@ export const TicketStub = React.memo(function TicketStub({
   onPress: (id: string) => void;
   onLongPress: (id: string) => void;
 }) {
+  const { colors } = useTheme();
   const def = categoryDef(item.category);
   const ticket = def.shape === 'ticket';
   const past = summary.event === 'past';
   const s = swatch(item.color ?? def.color);
-  const base = !ticket ? colors.surface : past ? '#C6CFE6' : s.base;
+  const base = !ticket ? colors.surface : past ? colors.faded : s.base;
   const ink = !ticket ? colors.text : past ? colors.textDim : s.ink;
   // Airport codes fit on one line; station names don't, so those go by the ticket's name.
   const route = !!summary.from && !!summary.to && summary.from.length <= 4 && summary.to.length <= 4;

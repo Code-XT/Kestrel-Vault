@@ -9,7 +9,8 @@ import { methodLabel, unlockPhrase } from '@/services/biometrics';
 import { useSession } from '@/store/sessionStore';
 import { NOTCH, PocketShape } from '@/components/Wallet';
 import { swatch } from '@/theme/palette';
-import { colors, font, radii, space } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 
 const UNLOCK_ICON = {
   face: 'face-recognition',
@@ -26,6 +27,7 @@ const UNLOCK_ICON = {
  * decoration only; nothing about the vault's contents is known while locked.
  */
 function ClosedWallet({ top, children }: { top: number; children: React.ReactNode }) {
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const cards = ['amber', 'ember', 'teal'];
   return (
@@ -56,6 +58,8 @@ function ClosedWallet({ top, children }: { top: number; children: React.ReactNod
 }
 
 export default function LockScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const status = useSession((s) => s.status);
   const caps = useSession((s) => s.caps);
   const error = useSession((s) => s.error);
@@ -165,6 +169,8 @@ export default function LockScreen() {
 }
 
 function Point({ icon, title, body }: { icon: keyof typeof Feather.glyphMap; title: string; body: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.point}>
       <Feather name={icon} size={20} color={colors.mint} style={{ marginTop: 2 }} />
@@ -176,29 +182,31 @@ function Point({ icon, title, body }: { icon: keyof typeof Feather.glyphMap; tit
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.lining },
-  cards: { position: 'absolute', left: space.xl, right: space.xl },
-  card: { position: 'absolute', left: 0, right: 0, height: 220, borderRadius: radii.lg },
-  front: { flex: 1 },
-  display: { color: colors.accentInk, fontFamily: font.heavy, fontSize: 40, lineHeight: 43, letterSpacing: -1.2 },
-  lede: { color: colors.onAccentDim, fontFamily: font.medium, fontSize: 18, lineHeight: 24 },
-  locked: { flex: 1, paddingHorizontal: space.xl, paddingTop: space.xl, gap: space.sm },
-  setup: { paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg, gap: space.xl },
-  points: { gap: space.lg },
-  point: { flexDirection: 'row', gap: space.md },
-  pointTitle: { color: colors.accentInk, fontFamily: font.bold, fontSize: 17.5 },
-  pointBody: { color: colors.onAccentDim, fontFamily: font.regular, fontSize: 16, lineHeight: 21 },
-  warn: {
-    flexDirection: 'row',
-    gap: space.md,
-    backgroundColor: swatch('amber').base,
-    padding: space.lg,
-    borderRadius: radii.md,
-  },
-  warnText: { flex: 1, color: swatch('amber').ink, fontFamily: font.medium, fontSize: 15, lineHeight: 20 },
-  error: { color: colors.accentInk, fontFamily: font.semibold, fontSize: 16, lineHeight: 21, marginTop: space.sm },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.md, gap: space.lg },
-  methodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  method: { color: colors.onAccentDim, fontFamily: font.medium, fontSize: 14.5 },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.lining },
+    cards: { position: 'absolute', left: space.xl, right: space.xl },
+    card: { position: 'absolute', left: 0, right: 0, height: 220, borderRadius: radii.lg },
+    front: { flex: 1 },
+    display: { color: colors.accentInk, fontFamily: font.heavy, fontSize: 40, lineHeight: 43, letterSpacing: -1.2 },
+    lede: { color: colors.onAccentDim, fontFamily: font.medium, fontSize: 18, lineHeight: 24 },
+    locked: { flex: 1, paddingHorizontal: space.xl, paddingTop: space.xl, gap: space.sm },
+    setup: { paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.lg, gap: space.xl },
+    points: { gap: space.lg },
+    point: { flexDirection: 'row', gap: space.md },
+    pointTitle: { color: colors.accentInk, fontFamily: font.bold, fontSize: 17.5 },
+    pointBody: { color: colors.onAccentDim, fontFamily: font.regular, fontSize: 16, lineHeight: 21 },
+    warn: {
+      flexDirection: 'row',
+      gap: space.md,
+      backgroundColor: swatch('amber').base,
+      padding: space.lg,
+      borderRadius: radii.md,
+    },
+    warnText: { flex: 1, color: swatch('amber').ink, fontFamily: font.medium, fontSize: 15, lineHeight: 20 },
+    error: { color: colors.accentInk, fontFamily: font.semibold, fontSize: 16, lineHeight: 21, marginTop: space.sm },
+    footer: { paddingHorizontal: space.xl, paddingTop: space.md, gap: space.lg },
+    methodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+    method: { color: colors.onAccentDim, fontFamily: font.medium, fontSize: 14.5 },
+  }),
+);

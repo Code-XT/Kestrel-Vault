@@ -7,7 +7,8 @@ import { renderField } from '@/domain/fields';
 import type { ItemSummary } from '@/domain/summary';
 import type { VaultItem } from '@/domain/types';
 import { swatch, type Swatch } from '@/theme/palette';
-import { colors, font, radii, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { BarcodeView, canRender } from './BarcodeView';
 import { Button } from './ui/Button';
 import { Tap } from './ui/Tap';
@@ -19,6 +20,7 @@ const isShortCode = (s?: string) => !!s && s.length <= 4;
 
 /** Where it goes, or what it is, as large as the words allow. */
 function Headline({ item, summary, ink }: { item: VaultItem; summary: ItemSummary; ink: string }) {
+  const styles = useStyles();
   const { from, to, venue } = summary;
   const icon = categoryDef(item.category).icon as never;
   if (from && to && isShortCode(from) && isShortCode(to))
@@ -62,6 +64,7 @@ function Headline({ item, summary, ink }: { item: VaultItem; summary: ItemSummar
 }
 
 function Perforation({ color, ground, paper }: { color: string; ground: string; paper: string }) {
+  const styles = useStyles();
   return (
     <View style={[styles.perfRow, { backgroundColor: paper }]}>
       <View style={[styles.notch, styles.notchL, { backgroundColor: ground }]} />
@@ -76,16 +79,19 @@ export const TicketView = React.memo(function TicketView({
   item,
   summary,
   showBarcode = true,
-  ground = colors.accent,
+  ground: groundProp,
 }: {
   item: VaultItem;
   summary: ItemSummary;
   showBarcode?: boolean;
   ground?: string;
 }) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const def = categoryDef(item.category);
   const s = swatch(item.color ?? def.color);
   const { when } = summary;
+  const ground = groundProp ?? colors.accent;
   const details = item.fields.filter((f) => !HEADLINE_ROLES.has(f.role ?? '') && f.value).slice(0, 6);
 
   return (
@@ -134,6 +140,8 @@ export const TicketView = React.memo(function TicketView({
 });
 
 function When({ text, s, live }: { text: string; s: Swatch; live: boolean }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <Text
       style={[
@@ -165,6 +173,8 @@ export const NextUp = React.memo(function NextUp({
   onOpen: (id: string) => void;
   onPresent: (id: string) => void;
 }) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const def = categoryDef(item.category);
   const s = swatch(item.color ?? def.color);
   const near = isNear(summary);
@@ -232,50 +242,52 @@ const inDays = (n = 0) => (n < 14 ? `in ${n} days` : `in ${Math.round(n / 7)} we
 
 const HOLE = 22;
 
-const styles = StyleSheet.create({
-  wrap: { borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.surface },
-  top: { padding: space.xl, paddingTop: space.lg, gap: space.md },
-  kindRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 },
-  kind: { fontFamily: font.semibold, fontSize: 15 },
-  badge: {
-    fontFamily: font.bold,
-    fontSize: 14,
-    fontVariant: ['tabular-nums'],
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderRadius: 13,
-    overflow: 'hidden',
-  },
-  routeRow: { flexDirection: 'row', alignItems: 'center' },
-  code: { fontFamily: font.heavy, fontSize: 52, lineHeight: 58, letterSpacing: -1.5 },
-  routeLine: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.md },
-  rule: { flex: 1, height: 2, borderRadius: 1, opacity: 0.4 },
-  plane: { transform: [{ rotate: '45deg' }] },
-  title: { fontFamily: font.heavy, fontSize: 31, lineHeight: 35, letterSpacing: -0.7 },
-  subtitle: { fontFamily: font.medium, fontSize: 16 },
-  when: { fontFamily: font.bold, fontSize: 18, fontVariant: ['tabular-nums'] },
-  perfRow: { height: HOLE, justifyContent: 'center' },
-  perf: { marginHorizontal: HOLE / 2 + 6, borderTopWidth: 2, borderStyle: 'dashed', opacity: 0.6 },
-  notch: { position: 'absolute', width: HOLE, height: HOLE, borderRadius: HOLE / 2 },
-  notchL: { left: -HOLE / 2 },
-  notchR: { right: -HOLE / 2 },
-  bottom: { padding: space.xl, paddingTop: space.sm },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg },
-  cell: { width: '33.33%', paddingRight: space.sm },
-  cellValue: { fontFamily: font.bold, color: colors.text, fontSize: 20, marginTop: 1, fontVariant: ['tabular-nums'] },
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    wrap: { borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.surface },
+    top: { padding: space.xl, paddingTop: space.lg, gap: space.md },
+    kindRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 },
+    kind: { fontFamily: font.semibold, fontSize: 15 },
+    badge: {
+      fontFamily: font.bold,
+      fontSize: 14,
+      fontVariant: ['tabular-nums'],
+      paddingHorizontal: 11,
+      paddingVertical: 4,
+      borderRadius: 13,
+      overflow: 'hidden',
+    },
+    routeRow: { flexDirection: 'row', alignItems: 'center' },
+    code: { fontFamily: font.heavy, fontSize: 52, lineHeight: 58, letterSpacing: -1.5 },
+    routeLine: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.md },
+    rule: { flex: 1, height: 2, borderRadius: 1, opacity: 0.4 },
+    plane: { transform: [{ rotate: '45deg' }] },
+    title: { fontFamily: font.heavy, fontSize: 31, lineHeight: 35, letterSpacing: -0.7 },
+    subtitle: { fontFamily: font.medium, fontSize: 16 },
+    when: { fontFamily: font.bold, fontSize: 18, fontVariant: ['tabular-nums'] },
+    perfRow: { height: HOLE, justifyContent: 'center' },
+    perf: { marginHorizontal: HOLE / 2 + 6, borderTopWidth: 2, borderStyle: 'dashed', opacity: 0.6 },
+    notch: { position: 'absolute', width: HOLE, height: HOLE, borderRadius: HOLE / 2 },
+    notchL: { left: -HOLE / 2 },
+    notchR: { right: -HOLE / 2 },
+    bottom: { padding: space.xl, paddingTop: space.sm },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg },
+    cell: { width: '33.33%', paddingRight: space.sm },
+    cellValue: { fontFamily: font.bold, color: colors.text, fontSize: 20, marginTop: 1, fontVariant: ['tabular-nums'] },
 
-  hero: { borderRadius: radii.xl, overflow: 'hidden' },
-  heroBody: { padding: 20, paddingBottom: space.lg, gap: space.md },
-  heroCells: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg, marginTop: space.xs },
-  heroLabel: { fontFamily: font.medium, fontSize: 14 },
-  heroValue: { fontFamily: font.heavy, fontSize: 25, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-  heroFoot: { padding: space.lg, paddingTop: space.sm },
-  later: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingVertical: space.xs,
-    paddingHorizontal: space.xs,
-  },
-  laterIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-});
+    hero: { borderRadius: radii.xl, overflow: 'hidden' },
+    heroBody: { padding: 20, paddingBottom: space.lg, gap: space.md },
+    heroCells: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg, marginTop: space.xs },
+    heroLabel: { fontFamily: font.medium, fontSize: 14 },
+    heroValue: { fontFamily: font.heavy, fontSize: 25, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+    heroFoot: { padding: space.lg, paddingTop: space.sm },
+    later: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingVertical: space.xs,
+      paddingHorizontal: space.xs,
+    },
+    laterIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  }),
+);

@@ -178,7 +178,7 @@ export const WalletStack = React.memo(function WalletStack({
         Haptics.selectionAsync().catch(() => {});
       }
     },
-    [strip, rebase]
+    [strip, rebase],
   );
 
   const endDrag = useCallback(
@@ -204,7 +204,7 @@ export const WalletStack = React.memo(function WalletStack({
         onLongPressRef.current(id);
       }
     },
-    [ty, rebase, dragIdSV]
+    [ty, rebase, dragIdSV],
   );
 
   const moveBy = useCallback((id: string, delta: -1 | 1) => {
@@ -293,7 +293,7 @@ function CardRow({
 
   const gesture = useMemo(
     () => makeCardGesture(item.id, { ty, rebase, dragIdSV, lift }, { onStart, onMove, onEnd, onOpen }),
-    [item.id, ty, rebase, dragIdSV, lift, onStart, onMove, onEnd, onOpen]
+    [item.id, ty, rebase, dragIdSV, lift, onStart, onMove, onEnd, onOpen],
   );
 
   const liftStyle = useAnimatedStyle(() => ({

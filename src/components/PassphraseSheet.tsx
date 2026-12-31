@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, space, type } from '@/theme/theme';
+import { radii, space } from '@/theme/theme';
+import { useTheme } from '@/theme/useTheme';
 import { Button } from './ui/Button';
 import { Sheet } from './ui/Sheet';
 import { TextField } from './ui/TextField';
@@ -22,7 +23,6 @@ export function passphraseStrength(p: string): { score: 0 | 1 | 2 | 3 | 4; label
   return { score: 4, label: 'Strong' };
 }
 
-const METER = [colors.lineStrong, colors.danger, colors.warning, colors.accent, colors.success];
 export const MIN_PASSPHRASE = 10;
 
 /**
@@ -70,6 +70,8 @@ function PassphraseForm({
   onSubmit: (passphrase: string) => void;
   busy?: boolean;
 }) {
+  const { colors, type } = useTheme();
+  const meter = [colors.lineStrong, colors.danger, colors.warning, colors.link, colors.success];
   const [pass, setPass] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
@@ -93,14 +95,27 @@ function PassphraseForm({
         importantForAutofill="no"
         autoFocus
         error={tooShort ? `Use at least ${MIN_PASSPHRASE} characters — a few unrelated words works well.` : null}
-        right={<IconButton icon={show ? 'eye-off' : 'eye'} label={show ? 'Hide' : 'Show'} tone="bare" size={36} onPress={() => setShow((s) => !s)} />}
+        right={
+          <IconButton
+            icon={show ? 'eye-off' : 'eye'}
+            label={show ? 'Hide' : 'Show'}
+            tone="bare"
+            size={36}
+            onPress={() => setShow((s) => !s)}
+          />
+        }
       />
       {creating && pass.length > 0 && (
         <View style={styles.meterRow}>
           {[1, 2, 3, 4].map((i) => (
-            <View key={i} style={[styles.meter, { backgroundColor: i <= strength.score ? METER[strength.score] : colors.line }]} />
+            <View
+              key={i}
+              style={[styles.meter, { backgroundColor: i <= strength.score ? meter[strength.score] : colors.line }]}
+            />
           ))}
-          <Text style={[type.caption, { color: METER[strength.score], width: 52, textAlign: 'right' }]}>{strength.label}</Text>
+          <Text style={[type.caption, { color: meter[strength.score], width: 52, textAlign: 'right' }]}>
+            {strength.label}
+          </Text>
         </View>
       )}
       {creating && (
@@ -125,7 +140,9 @@ function PassphraseForm({
         loading={busy}
         style={{ marginTop: space.sm }}
       />
-      {busy && <Text style={[type.caption, { textAlign: 'center' }]}>Deriving key — this takes a moment on purpose.</Text>}
+      {busy && (
+        <Text style={[type.caption, { textAlign: 'center' }]}>Deriving key — this takes a moment on purpose.</Text>
+      )}
     </View>
   );
 }

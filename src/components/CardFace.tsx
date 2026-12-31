@@ -10,11 +10,13 @@ import { formatMonthYear } from '@/domain/dates';
 import type { ItemSummary } from '@/domain/summary';
 import type { VaultItem } from '@/domain/types';
 import { swatch } from '@/theme/palette';
-import { colors, font, radii, shadow, space } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { CardArt } from './CardArt';
 import { useCardSize } from './FlipCard';
 
 function NetworkMark({ network, size = 20, color }: { network: CardNetwork; size?: number; color: string }) {
+  const styles = useStyles();
   if (network === 'mastercard') {
     return (
       <View style={{ flexDirection: 'row' }} accessibilityLabel="Mastercard">
@@ -80,6 +82,8 @@ export const CardFace = React.memo(function CardFace({
   filed?: boolean;
   width?: number;
 }) {
+  const { colors, shadow } = useTheme();
+  const styles = useStyles();
   const portrait = item.orientation === 'portrait';
   const { width, height } = useCardSize(portrait, widthProp);
   const s = swatch(item.color ?? categoryDef(item.category).color);
@@ -108,6 +112,7 @@ export const CardFace = React.memo(function CardFace({
     <View style={[{ width, height, backgroundColor: s.base }, styles.shadowWrap, shadow.card]}>
       <View style={[styles.card, { backgroundColor: s.base, padding: 20 * scale }]}>
         <CardArt category={item.category} s={s} width={width} height={height} title={item.title} />
+        <View style={[styles.edge, { borderColor: colors.cardEdge }]} pointerEvents="none" />
 
         <View>
           <View style={styles.top}>
@@ -189,9 +194,11 @@ export const MiniCard = React.memo(function MiniCard({
   icon: string;
   portrait?: boolean;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const s = swatch(color);
   return (
-    <View style={[styles.mini, { backgroundColor: s.base }, portrait && styles.miniPortrait]}>
+    <View style={[styles.mini, { backgroundColor: s.base, borderColor: colors.cardEdge }, portrait && styles.miniPortrait]}>
       {network ? (
         <NetworkMark network={network} size={9} color={s.ink} />
       ) : (
@@ -201,35 +208,38 @@ export const MiniCard = React.memo(function MiniCard({
   );
 });
 
-const styles = StyleSheet.create({
-  shadowWrap: { borderRadius: radii.lg, alignSelf: 'center' },
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    shadowWrap: { borderRadius: radii.lg, alignSelf: 'center' },
+    edge: { ...StyleSheet.absoluteFill, borderRadius: radii.lg, borderWidth: 1 },
   card: { flex: 1, borderRadius: radii.lg, overflow: 'hidden', justifyContent: 'space-between' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  issuer: { fontFamily: font.heavy, letterSpacing: -0.3 },
-  sub: { fontFamily: font.medium, fontVariant: ['tabular-nums'] },
-  flag: {
-    backgroundColor: colors.surface,
-    color: colors.danger,
-    fontFamily: font.bold,
-    fontSize: 13,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 11,
-    overflow: 'hidden',
-  },
-  wordmark: { fontFamily: font.heavy },
-  visa: { transform: [{ skewX: '-12deg' }], letterSpacing: 0.5 },
-  mcCircle: { borderRadius: 999 },
-  chip: { backgroundColor: '#F2D28B', overflow: 'hidden' },
-  chipLineH: { position: 'absolute', left: 0, right: 0, top: '47%', height: 1.5, backgroundColor: '#8A6A24' },
-  chipLineV: { position: 'absolute', top: 0, bottom: 0, left: '46%', width: 1.5, backgroundColor: '#8A6A24' },
-  bottom: { gap: space.md },
-  lines: { gap: space.xs },
-  number: { fontFamily: font.bold, letterSpacing: 1, fontVariant: ['tabular-nums'] },
-  metaRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
-  metaColumn: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
-  meta: { fontFamily: font.semibold, fontVariant: ['tabular-nums'] },
-  mini: { width: 48, height: 32, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  // Same footprint in the row: a 32×48 card centred in the 48-wide slot.
-  miniPortrait: { width: 32, height: 48, marginHorizontal: 8, marginVertical: -8 },
-});
+    top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    issuer: { fontFamily: font.heavy, letterSpacing: -0.3 },
+    sub: { fontFamily: font.medium, fontVariant: ['tabular-nums'] },
+    flag: {
+      backgroundColor: colors.paper,
+      color: colors.paperDanger,
+      fontFamily: font.bold,
+      fontSize: 13,
+      paddingHorizontal: 9,
+      paddingVertical: 3,
+      borderRadius: 11,
+      overflow: 'hidden',
+    },
+    wordmark: { fontFamily: font.heavy },
+    visa: { transform: [{ skewX: '-12deg' }], letterSpacing: 0.5 },
+    mcCircle: { borderRadius: 999 },
+    chip: { backgroundColor: '#F2D28B', overflow: 'hidden' },
+    chipLineH: { position: 'absolute', left: 0, right: 0, top: '47%', height: 1.5, backgroundColor: '#8A6A24' },
+    chipLineV: { position: 'absolute', top: 0, bottom: 0, left: '46%', width: 1.5, backgroundColor: '#8A6A24' },
+    bottom: { gap: space.md },
+    lines: { gap: space.xs },
+    number: { fontFamily: font.bold, letterSpacing: 1, fontVariant: ['tabular-nums'] },
+    metaRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
+    metaColumn: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
+    meta: { fontFamily: font.semibold, fontVariant: ['tabular-nums'] },
+    mini: { borderWidth: 1, width: 48, height: 32, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+    // Same footprint in the row: a 32×48 card centred in the 48-wide slot.
+    miniPortrait: { width: 32, height: 48, marginHorizontal: 8, marginVertical: -8 },
+  }),
+);

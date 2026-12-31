@@ -13,16 +13,28 @@ import RootNavigator from '@/navigation/RootNavigator';
 import { ToastHost } from '@/components/ui/Toast';
 import { DialogHost } from '@/components/ui/Dialog';
 import { PrivacyShield } from '@/components/ui/PrivacyShield';
+import { ThemeProvider } from '@/theme/ThemeProvider';
 import { useAppLifecycle } from '@/hooks/useAppLifecycle';
 import { useSession } from '@/store/sessionStore';
 import { configureGoogleSignIn } from '@/services/googleDrive';
-import { colors, font } from '@/theme/theme';
+import { font } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 
 // Google Cloud OAuth client IDs for Drive backup (see README › Google Drive backup).
 const GOOGLE_WEB_CLIENT_ID = '79907795990-bvslm7gvfj9q62euiulj72r1c2iqgds2.apps.googleusercontent.com';
 const GOOGLE_IOS_CLIENT_ID = 'REPLACE_WITH_YOUR_IOS_CLIENT_ID.apps.googleusercontent.com';
 
 export default function App() {
+  return (
+    <ThemeProvider>
+      <Shell />
+    </ThemeProvider>
+  );
+}
+
+function Shell() {
+  const { colors, scheme } = useTheme();
+  const styles = useStyles();
   const status = useSession((s) => s.status);
   const { obscured } = useAppLifecycle();
   // Bundled with the app, so this is a disk read. If it ever fails, system type is fine.
@@ -47,7 +59,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         {booting ? (
           <View style={styles.center}>
             <ActivityIndicator color={colors.accentInk} />
@@ -64,7 +76,9 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.bg },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  }),
+);

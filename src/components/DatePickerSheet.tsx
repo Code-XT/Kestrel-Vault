@@ -14,16 +14,17 @@ import {
 import { Sheet } from './ui/Sheet';
 import { Button } from './ui/Button';
 import { Tap } from './ui/Tap';
-import { colors, font, radii, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 
 export type PickerKind = 'date' | 'datetime' | 'expiry';
 
 const MONTHS_SHORT = Array.from({ length: 12 }, (_, m) =>
-  new Date(2000, m, 1).toLocaleDateString(undefined, { month: 'short' })
+  new Date(2000, m, 1).toLocaleDateString(undefined, { month: 'short' }),
 );
 // 3 Jan 2000 was a Monday.
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
-  new Date(2000, 0, 3 + i).toLocaleDateString(undefined, { weekday: 'narrow' })
+  new Date(2000, 0, 3 + i).toLocaleDateString(undefined, { weekday: 'narrow' }),
 );
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
@@ -46,6 +47,7 @@ export function DatePickerSheet({
   onPick: (value: string) => void;
   onClose: () => void;
 }) {
+  const styles = useStyles();
   const pick = (v: string) => {
     onPick(v);
     onClose();
@@ -73,6 +75,8 @@ function CalendarPicker({
   value: string;
   onPick: (v: string) => void;
 }) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const today = useMemo(() => new Date(), []);
   const initial = parseDateTime(value);
   const [selected, setSelected] = useState<Date | null>(initial);
@@ -82,7 +86,7 @@ function CalendarPicker({
   }));
   const [years, setYears] = useState(false);
   const [time, setTime] = useState<{ hour: number; minute: number } | null>(
-    initial && hasTime(value) ? { hour: initial.getHours(), minute: initial.getMinutes() } : null
+    initial && hasTime(value) ? { hour: initial.getHours(), minute: initial.getMinutes() } : null,
   );
 
   const shift = (delta: number) =>
@@ -212,9 +216,10 @@ function ChipRow({
   selected: string;
   onPick: (key: string) => void;
 }) {
+  const styles = useStyles();
   const index = Math.max(
     0,
-    items.findIndex((i) => i.key === selected)
+    items.findIndex((i) => i.key === selected),
   );
   return (
     <ScrollView
@@ -253,6 +258,7 @@ function YearGrid({
   to: number;
   onPick: (y: number) => void;
 }) {
+  const styles = useStyles();
   const years = Array.from({ length: to - from + 1 }, (_, i) => to - i); // newest first
   const row = Math.floor(years.indexOf(selected) / 4);
   return (
@@ -276,6 +282,8 @@ function YearGrid({
 // ---- card expiry -------------------------------------------------------------
 
 function ExpiryPicker({ value, onPick }: { value: string; onPick: (v: string) => void }) {
+  const { type } = useTheme();
+  const styles = useStyles();
   const now = new Date();
   const initial = parseCardExpiry(value);
   const [month, setMonth] = useState<number | null>(initial ? initial.getMonth() + 1 : null);
@@ -319,80 +327,82 @@ function ExpiryPicker({ value, onPick }: { value: string; onPick: (v: string) =>
   );
 }
 
-const styles = StyleSheet.create({
-  clear: { marginTop: space.xs },
-  calHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  monthBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-  },
-  arrows: { flexDirection: 'row', gap: space.xs },
-  arrow: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', paddingVertical: 6 },
-  cell: {
-    flex: 1,
-    aspectRatio: 1,
-    maxHeight: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  day: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  today: { borderWidth: 1, borderColor: colors.lineStrong },
-  daySel: { backgroundColor: colors.accent, borderWidth: 0 },
-  dayText: { color: colors.text, fontSize: 15, fontFamily: font.medium },
-  dayTextSel: { color: colors.accentInk, fontFamily: font.bold },
-  chips: { gap: 6, paddingRight: space.lg },
-  chip: {
-    minWidth: 46,
-    height: 38,
-    paddingHorizontal: 10,
-    borderRadius: radii.sm,
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: {
-    color: colors.text,
-    fontSize: 14,
-    fontFamily: font.semibold,
-    fontVariant: ['tabular-nums'],
-  },
-  chipTextOn: { color: colors.accentInk },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  gridCell: {
-    width: '22.6%',
-    height: 46,
-    borderRadius: radii.sm,
-    backgroundColor: colors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gridSub: {
-    color: colors.textMute,
-    fontSize: 10.5,
-    fontFamily: font.semibold,
-    marginTop: 1,
-  },
-  yearScroll: { maxHeight: 300 },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    clear: { marginTop: space.xs },
+    calHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    monthBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingVertical: 6,
+    },
+    arrows: { flexDirection: 'row', gap: space.xs },
+    arrow: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.raised,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    week: { flexDirection: 'row' },
+    weekday: { flex: 1, textAlign: 'center', paddingVertical: 6 },
+    cell: {
+      flex: 1,
+      aspectRatio: 1,
+      maxHeight: 46,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    day: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    today: { borderWidth: 1, borderColor: colors.lineStrong },
+    daySel: { backgroundColor: colors.accent, borderWidth: 0 },
+    dayText: { color: colors.text, fontSize: 15, fontFamily: font.medium },
+    dayTextSel: { color: colors.accentInk, fontFamily: font.bold },
+    chips: { gap: 6, paddingRight: space.lg },
+    chip: {
+      minWidth: 46,
+      height: 38,
+      paddingHorizontal: 10,
+      borderRadius: radii.sm,
+      backgroundColor: colors.raised,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    chipOn: { backgroundColor: colors.accent },
+    chipText: {
+      color: colors.text,
+      fontSize: 14,
+      fontFamily: font.semibold,
+      fontVariant: ['tabular-nums'],
+    },
+    chipTextOn: { color: colors.accentInk },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+    gridCell: {
+      width: '22.6%',
+      height: 46,
+      borderRadius: radii.sm,
+      backgroundColor: colors.raised,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    gridSub: {
+      color: colors.textMute,
+      fontSize: 10.5,
+      fontFamily: font.semibold,
+      marginTop: 1,
+    },
+    yearScroll: { maxHeight: 300 },
+  }),
+);

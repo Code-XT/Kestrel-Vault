@@ -5,7 +5,8 @@ import { luhnValid } from '@/domain/cards';
 import { formatDate, formatTime, hasTime, parseCardExpiry, parseDateTime } from '@/domain/dates';
 import { displayValue, formatInput, KINDS } from '@/domain/fields';
 import type { VaultField } from '@/domain/types';
-import { colors, font, radii, space, type } from '@/theme/theme';
+import { font, radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { IconButton } from './ui/primitives';
 import { Tap } from './ui/Tap';
 import { DatePickerSheet, type PickerKind } from './DatePickerSheet';
@@ -65,6 +66,8 @@ export const FieldEditor = React.memo(function FieldEditor({
   onChange: (next: VaultField) => void;
   onRemove?: () => void;
 }) {
+  const { colors, scheme, type } = useTheme();
+  const styles = useStyles();
   const kind = KINDS[field.kind];
   const [showSecret, setShowSecret] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -87,7 +90,7 @@ export const FieldEditor = React.memo(function FieldEditor({
             placeholderTextColor={colors.textMute}
             style={[type.overline, styles.labelInput]}
             autoCapitalize="words"
-            keyboardAppearance="light"
+            keyboardAppearance={scheme}
             accessibilityLabel="Field name"
           />
         ) : (
@@ -104,9 +107,9 @@ export const FieldEditor = React.memo(function FieldEditor({
           <Feather
             name={field.sensitive ? 'lock' : 'unlock'}
             size={11}
-            color={field.sensitive ? colors.accent : colors.textMute}
+            color={field.sensitive ? colors.link : colors.textMute}
           />
-          <Text style={[styles.pillText, field.sensitive && { color: colors.accent }]}>
+          <Text style={[styles.pillText, field.sensitive && { color: colors.link }]}>
             {field.sensitive ? 'Masked' : 'Visible'}
           </Text>
         </Tap>
@@ -159,8 +162,8 @@ export const FieldEditor = React.memo(function FieldEditor({
             autoComplete="off"
             importantForAutofill={field.sensitive ? 'no' : 'auto'}
             textContentType="none"
-            keyboardAppearance="light"
-            selectionColor={colors.accent}
+            keyboardAppearance={scheme}
+            selectionColor={colors.link}
             accessibilityLabel={field.label}
             style={[styles.input, kind.mono && type.mono]}
           />
@@ -191,45 +194,47 @@ export const FieldEditor = React.memo(function FieldEditor({
   );
 });
 
-const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: 30,
-  },
-  labelInput: { flex: 1, paddingVertical: 2, color: colors.textDim },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    height: 24,
-    borderRadius: radii.pill,
-    backgroundColor: colors.raised,
-  },
-  pillOn: { backgroundColor: colors.accentSoft },
-  pillText: { fontSize: 11, fontFamily: font.bold, color: colors.textMute },
-  box: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    paddingRight: space.xs,
-  },
-  input: {
-    flex: 1,
-    color: colors.text,
-    fontFamily: font.regular,
-    fontSize: 17,
-    paddingHorizontal: space.md,
-    paddingVertical: 12,
-    minHeight: 48,
-  },
-  pickedText: { textAlignVertical: 'center', lineHeight: 22 },
-  pickIcon: { marginRight: space.sm },
-  error: { ...type.caption, color: colors.warning, paddingHorizontal: 2 },
-});
+const useStyles = themed(({ colors, type }) =>
+  StyleSheet.create({
+    wrap: { gap: 6 },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      minHeight: 30,
+    },
+    labelInput: { flex: 1, paddingVertical: 2, color: colors.textDim },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      height: 24,
+      borderRadius: radii.pill,
+      backgroundColor: colors.raised,
+    },
+    pillOn: { backgroundColor: colors.accentSoft },
+    pillText: { fontSize: 11, fontFamily: font.bold, color: colors.textMute },
+    box: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderRadius: radii.md,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      paddingRight: space.xs,
+    },
+    input: {
+      flex: 1,
+      color: colors.text,
+      fontFamily: font.regular,
+      fontSize: 17,
+      paddingHorizontal: space.md,
+      paddingVertical: 12,
+      minHeight: 48,
+    },
+    pickedText: { textAlignVertical: 'center', lineHeight: 22 },
+    pickIcon: { marginRight: space.sm },
+    error: { ...type.caption, color: colors.warning, paddingHorizontal: 2 },
+  }),
+);

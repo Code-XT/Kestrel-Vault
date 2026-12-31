@@ -12,7 +12,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import type { VaultField } from '@/domain/types';
-import { colors, radii, space } from '@/theme/theme';
+import { radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 
 /** Vertical gap between rows. The drag maths assumes this exact spacing. */
 const GAP = space.md;
@@ -34,6 +35,8 @@ export function FieldList({
   onReorder: (next: VaultField[]) => void;
   renderRow: (field: VaultField, handle: React.ReactNode) => React.ReactNode;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [dragId, setDragId] = useState<string | null>(null);
   const ty = useSharedValue(0);
   const rebase = useSharedValue(0);
@@ -110,7 +113,7 @@ export function FieldList({
         Haptics.selectionAsync().catch(() => {});
       }
     },
-    [moveField, rebase]
+    [moveField, rebase],
   );
 
   const end = useCallback(
@@ -128,7 +131,7 @@ export function FieldList({
       });
       rebase.value = withSpring(0, SPRING);
     },
-    [ty, rebase, dragIdSV]
+    [ty, rebase, dragIdSV],
   );
 
   const setHeight = useCallback((id: string, height: number) => {
@@ -173,7 +176,7 @@ export function FieldList({
               style={[styles.grip, !canReorder && styles.gripIdle]}
             >
               <Feather name="menu" size={15} color={colors.textMute} />
-            </View>
+            </View>,
           )}
         </Row>
       ))}
@@ -249,18 +252,16 @@ function Row({
   onEnd: (id: string) => void;
   children: React.ReactNode;
 }) {
+  const styles = useStyles();
   const lift = useSharedValue(0);
 
   const gesture = useMemo(
     () => makeRowGesture(id, reorderable, { ty, rebase, dragIdSV, lift }, { onStart, onMove, onEnd }),
-    [id, reorderable, ty, rebase, dragIdSV, lift, onStart, onMove, onEnd]
+    [id, reorderable, ty, rebase, dragIdSV, lift, onStart, onMove, onEnd],
   );
 
   const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: dragIdSV.value === id ? ty.value + rebase.value : 0 },
-      { scale: 1 + lift.value * 0.02 },
-    ],
+    transform: [{ translateY: dragIdSV.value === id ? ty.value + rebase.value : 0 }, { scale: 1 + lift.value * 0.02 }],
   }));
 
   const handleLayout = (e: LayoutChangeEvent) => onHeight(id, e.nativeEvent.layout.height);
@@ -280,18 +281,20 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: GAP },
-  row: { borderRadius: radii.md },
-  rowActive: {
-    zIndex: 1,
-    backgroundColor: colors.bg,
-    shadowColor: '#000',
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  grip: { width: 24, height: 30, alignItems: 'center', justifyContent: 'center' },
-  gripIdle: { opacity: 0.35 },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    list: { gap: GAP },
+    row: { borderRadius: radii.md },
+    rowActive: {
+      zIndex: 1,
+      backgroundColor: colors.bg,
+      shadowColor: '#000',
+      shadowOpacity: 0.5,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 8,
+    },
+    grip: { width: 24, height: 30, alignItems: 'center', justifyContent: 'center' },
+    gripIdle: { opacity: 0.35 },
+  }),
+);

@@ -4,7 +4,8 @@ import { Feather } from '@expo/vector-icons';
 import { categoryDef } from '@/domain/categories';
 import type { ItemSummary } from '@/domain/summary';
 import type { Category } from '@/domain/types';
-import { colors, radii, space, type } from '@/theme/theme';
+import { radii, space } from '@/theme/theme';
+import { themed, useTheme } from '@/theme/useTheme';
 import { MiniCard } from './CardFace';
 import { Badge, CategoryTile } from './ui/primitives';
 import { Tap } from './ui/Tap';
@@ -34,6 +35,8 @@ export const VaultRow = React.memo(function VaultRow({
   onPress,
   onLongPress,
 }: RowProps) {
+  const { colors, type } = useTheme();
+  const styles = useStyles();
   const def = categoryDef(category);
   const past = summary.event === 'past';
   return (
@@ -73,32 +76,34 @@ export const VaultRow = React.memo(function VaultRow({
   );
 });
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    minHeight: 72,
-    backgroundColor: colors.surface,
-  },
-  first: { borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
-  last: { borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg },
-  // Inset under the text, like a native grouped list.
-  divider: {
-    position: 'absolute',
-    left: space.lg + 48 + space.md,
-    right: 0,
-    bottom: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.lineStrong,
-  },
-  past: { opacity: 0.65 },
-  tileWrap: { width: 48, alignItems: 'center' },
-  body: { flex: 1, gap: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { flexShrink: 1 },
-  // On the title's line, so the line below keeps its full width for the last 4 digits.
-  badge: { marginLeft: 'auto', flexShrink: 0 },
-});
+const useStyles = themed(({ colors }) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.md,
+      minHeight: 72,
+      backgroundColor: colors.surface,
+    },
+    first: { borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
+    last: { borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg },
+    // Inset under the text, like a native grouped list.
+    divider: {
+      position: 'absolute',
+      left: space.lg + 48 + space.md,
+      right: 0,
+      bottom: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.lineStrong,
+    },
+    past: { opacity: 0.65 },
+    tileWrap: { width: 48, alignItems: 'center' },
+    body: { flex: 1, gap: 1 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    title: { flexShrink: 1 },
+    // On the title's line, so the line below keeps its full width for the last 4 digits.
+    badge: { marginLeft: 'auto', flexShrink: 0 },
+  }),
+);
